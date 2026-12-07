@@ -1,0 +1,265 @@
+package com.hotelreservation.view;
+
+import com.hotelreservation.exception.KamarTidakTersediaException;
+import com.hotelreservation.exception.ValidasiInputException;
+import com.hotelreservation.model.Kamar;
+import com.hotelreservation.model.Reservasi;
+import com.hotelreservation.model.StatusReservasi;
+import com.hotelreservation.model.Tamu;
+import com.hotelreservation.service.HotelService;
+
+import javafx.collections.FXCollections;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.DatePicker;
+import javafx.scene.control.Label;
+import javafx.scene.control.Spinner;
+import javafx.scene.control.TableView;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.VBox;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Layar 4 (Reservasi): tabel transaksi full-height dengan pill filter status,
+ * tombol aksi Check-In/Check-Out/Batal, serta modal pembuatan reservasi baru.
+ */
+public final class ReservasiPanel extends VBox {
+
+    private final HotelService service;
+    private final Runnable onDataChanged;
+
+    private final TableView<Reservasi> tabel = new TableView<>();
+    private StatusReservasi statusFilterAktif = null;
+    private List<Button> filterPills;
+
+    public ReservasiPanel(HotelService service, Runnable onDataChanged) {
+        this.service = service;
+        this.onDataChanged = onDataChanged;
+        getStyleClass().add("page-container");
+        setSpacing(16);
+
+        HBox topBar = buatTopBar();
+        VBox kartuTabel = buatKartuTabel();
+        VBox.setVgrow(kartuTabel, Priority.ALWAYS);
+
+        getChildren().addAll(topBar, kartuTabel);
+        refresh();
+    }
+
+    private HBox buatTopBar() {
+        List<Button> pills = new ArrayList<>();
+        Button pillSemua = UiHelper.buatFilterPill("Semua", true, () -> pilihStatus(null));
+        pills.add(pillSemua);
+
+        HBox filterGroup = new HBox(4, pillSemua);
+        filterGroup.getStyleClass().add("filter-bar");
+
+        for (StatusReservasi status : StatusReservasi.values()) {
+            String labelSingkat = (status == StatusReservasi.MENUNGGU_PEMBAYARAN) ? "Belum Bayar" : status.getLabel();
+            Button pill = UiHelper.buatFilterPill(labelSingkat, false, () -> pilihStatus(status));
+            pills.add(pill);
+            filterGroup.getChildren().add(pill);
+        }
+        this.filterPills = pills;
+
+        for (int i = 0; i < filterPills.size(); i++) {
+            final int idx = i;
+            final StatusReservasi target = (i == 0) ? null : StatusReservasi.values()[i - 1];
+            filterPills.get(i).setOnAction(e -> {
+                pilihStatus(target);
+                UiHelper.aktifkanPill(filterPills, filterPills.get(idx));
+            });
+        }
+
+        Button btnCheckIn = UiHelper.buatTombol("Check-In", "btn-emerald", IconFactory.CHECK, () -> aksiStatus("checkin"));
+        Button btnCheckOut = UiHelper.buatTombol("Check-Out", "btn-outline", () -> aksiStatus("checkout"));
+        Button btnBatal = UiHelper.buatTombol("Batalkan", "btn-danger-soft", () -> aksiStatus("batal"));
+        Button btnBuat = UiHelper.buatTombol("Buat Reservasi", "btn-accent", IconFactory.PLUS, this::bukaModalBuatReservasi);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        HBox bar = new HBox(8, filterGroup, spacer, btnCheckIn, btnCheckOut, btnBatal, btnBuat);
+        bar.setAlignment(Pos.CENTER_LEFT);
+        bar.getStyleClass().add("bento-card");
+        bar.setStyle("-fx-padding: 12 16 12 16;");
+        return bar;
+    }
+
+    private VBox buatKartuTabel() {
+        tabel.getColumns().add(UiHelper.<Reservasi>kolom("Kode", Reservasi::getKodeReservasi, 85));
+        tabel.getColumns().add(UiHelper.<Reservasi>kolom("Nama Tamu", r -> r.getTamu().getNama(), 205));
+        tabel.getColumns().add(UiHelper.<Reservasi>kolom(
+                "Kamar", r -> "Kamar " + r.getKamar().getNomorKamar() + " (" + r.getKamar().getTipeKamar() + ")", 155));
+        tabel.getColumns().add(UiHelper.<Reservasi>kolom("Check-In", r -> UiHelper.tanggal(r.getTanggalCheckIn()), 105));
+        tabel.getColumns().add(UiHelper.<Reservasi>kolom("Check-Out", r -> UiHelper.tanggal(r.getTanggalCheckOut()), 105));
+        tabel.getColumns().add(UiHelper.<Reservasi>kolom("Durasi", r -> r.hitungJumlahMalam() + " mlm", 75));
+        tabel.getColumns().add(UiHelper.<Reservasi>kolom("Total Biaya", r -> UiHelper.rupiah(r.hitungTotalBiaya()), 125));
+        tabel.getColumns().add(UiHelper.<Reservasi>kolomBadge(
+                "Status", r -> r.getStatus().getLabel(), r -> UiHelper.styleStatusReservasi(r.getStatus()), 160));
+        UiHelper.konfigurasiTabel(tabel, "Belum ada transaksi reservasi pada status ini.");
+        VBox.setVgrow(tabel, Priority.ALWAYS);
+
+        return UiHelper.kartu(12, tabel);
+    }
+
+    private void pilihStatus(StatusReservasi status) {
+        this.statusFilterAktif = status;
+        muatTabel();
+    }
+
+    private void bukaModalBuatReservasi() {
+        ComboBox<Tamu> cbTamu = new ComboBox<>(FXCollections.observableArrayList(service.ambilSemuaTamu()));
+        cbTamu.setPromptText("Pilih tamu terdaftar");
+        cbTamu.setMaxWidth(Double.MAX_VALUE);
+
+        DatePicker dpCheckIn = new DatePicker(LocalDate.now());
+        dpCheckIn.setMaxWidth(Double.MAX_VALUE);
+        DatePicker dpCheckOut = new DatePicker(LocalDate.now().plusDays(1));
+        dpCheckOut.setMaxWidth(Double.MAX_VALUE);
+        Spinner<Integer> spJumlah = new Spinner<>(1, 10, 1);
+        spJumlah.setMaxWidth(Double.MAX_VALUE);
+
+        ComboBox<Kamar> cbKamar = new ComboBox<>(FXCollections.observableArrayList(service.ambilSemuaKamar()));
+        cbKamar.setPromptText("Pilih kamar tersedia");
+        cbKamar.setMaxWidth(Double.MAX_VALUE);
+
+        Label lblInfoKamar = UiHelper.badge("Klik 'Cek Kamar Tersedia' untuk memfilter jadwal bebas bentrok", "badge-gray");
+
+        Button btnCek = UiHelper.buatTombol("Cek Kamar Tersedia", "btn-outline", () -> {
+            try {
+                List<Kamar> tersedia = service.cariKamarTersedia(dpCheckIn.getValue(), dpCheckOut.getValue());
+                cbKamar.setItems(FXCollections.observableArrayList(tersedia));
+                UiHelper.animasiSorot(cbKamar);
+                if (tersedia.isEmpty()) {
+                    lblInfoKamar.setText("Tidak ada kamar tersedia pada tanggal tersebut");
+                    lblInfoKamar.getStyleClass().setAll("badge", "badge-red");
+                } else {
+                    cbKamar.getSelectionModel().selectFirst();
+                    lblInfoKamar.setText("✓ " + tersedia.size() + " kamar tersedia untuk tanggal pilihan");
+                    lblInfoKamar.getStyleClass().setAll("badge", "badge-green");
+                }
+            } catch (ValidasiInputException ex) {
+                UiHelper.peringatan(ex.getMessage());
+            }
+        });
+
+        GridPane grid = new GridPane();
+        grid.setHgap(14);
+        grid.setVgap(12);
+        for (int i = 0; i < 2; i++) {
+            ColumnConstraints col = new ColumnConstraints();
+            col.setPercentWidth(50.0);
+            grid.getColumnConstraints().add(col);
+        }
+
+        grid.add(new VBox(5, UiHelper.labelField("Tamu"), cbTamu), 0, 0);
+        grid.add(new VBox(5, UiHelper.labelField("Jumlah Tamu"), spJumlah), 1, 0);
+        grid.add(new VBox(5, UiHelper.labelField("Tanggal Check-In"), dpCheckIn), 0, 1);
+        grid.add(new VBox(5, UiHelper.labelField("Tanggal Check-Out"), dpCheckOut), 1, 1);
+
+        HBox barisCari = new HBox(10, lblInfoKamar, btnCek);
+        barisCari.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(lblInfoKamar, Priority.ALWAYS);
+
+        VBox boxKamar = new VBox(5, UiHelper.labelField("Pilihan Kamar"), cbKamar);
+
+        Button btnBatal = UiHelper.buatTombol("Batal", "btn-outline", UiHelper::tutupModal);
+        Button btnSimpan = UiHelper.buatTombol("Simpan Reservasi", "btn-gold", () -> {
+            Tamu tamu = cbTamu.getValue();
+            Kamar kamar = cbKamar.getValue();
+            if (tamu == null || kamar == null) {
+                UiHelper.peringatan("Pilih tamu dan kamar terlebih dahulu.");
+                return;
+            }
+            try {
+                Reservasi r = service.buatReservasi(
+                        tamu.getIdTamu(),
+                        kamar.getNomorKamar(),
+                        dpCheckIn.getValue(),
+                        dpCheckOut.getValue(),
+                        spJumlah.getValue());
+                UiHelper.tutupModal();
+                refresh();
+                onDataChanged.run();
+                UiHelper.info("Reservasi " + r.getKodeReservasi() + " dibuat (Total "
+                        + UiHelper.rupiah(r.hitungTotalBiaya()) + ").");
+            } catch (ValidasiInputException ex) {
+                UiHelper.peringatan(ex.getMessage());
+            } catch (KamarTidakTersediaException ex) {
+                UiHelper.error(ex.getMessage());
+            }
+        });
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox aksi = new HBox(10, spacer, btnBatal, btnSimpan);
+
+        VBox isiModal = new VBox(14, grid, barisCari, boxKamar, aksi);
+        UiHelper.bukaModal(
+                "Buat Reservasi Baru",
+                "Diskon member/VIP dihitung otomatis berdasarkan profil tamu yang dipilih.",
+                isiModal,
+                540);
+    }
+
+    private void aksiStatus(String aksi) {
+        Reservasi terpilih = tabel.getSelectionModel().getSelectedItem();
+        if (terpilih == null) {
+            UiHelper.peringatan("Pilih baris reservasi pada tabel terlebih dahulu.");
+            return;
+        }
+        if ("batal".equals(aksi)) {
+            UiHelper.konfirmasi(
+                    "Batalkan Reservasi",
+                    "Yakin ingin membatalkan reservasi " + terpilih.getKodeReservasi()
+                            + " atas nama " + terpilih.getTamu().getNama() + "?",
+                    "Batalkan Reservasi",
+                    () -> jalankanAksiStatus(terpilih, aksi));
+            return;
+        }
+        jalankanAksiStatus(terpilih, aksi);
+    }
+
+    private void jalankanAksiStatus(Reservasi terpilih, String aksi) {
+        try {
+            switch (aksi) {
+                case "checkin" -> {
+                    service.lakukanCheckIn(terpilih.getKodeReservasi());
+                    UiHelper.info("Check-In berhasil untuk " + terpilih.getKodeReservasi() + ".");
+                }
+                case "checkout" -> {
+                    service.lakukanCheckOut(terpilih.getKodeReservasi());
+                    UiHelper.info("Check-Out selesai. Kamar " + terpilih.getKamar().getNomorKamar() + " kini diperbarui.");
+                }
+                default -> {
+                    service.batalkanReservasi(terpilih.getKodeReservasi());
+                    UiHelper.info("Reservasi " + terpilih.getKodeReservasi() + " telah dibatalkan.");
+                }
+            }
+            refresh();
+            onDataChanged.run();
+        } catch (ValidasiInputException e) {
+            UiHelper.peringatan(e.getMessage());
+        } catch (KamarTidakTersediaException e) {
+            UiHelper.error(e.getMessage());
+        }
+    }
+
+    private void muatTabel() {
+        tabel.setItems(FXCollections.observableArrayList(service.cariReservasiByStatus(statusFilterAktif)));
+        tabel.refresh();
+    }
+
+    public void refresh() {
+        muatTabel();
+    }
+}

@@ -1,0 +1,763 @@
+/* ==========================================================================
+   Grand Nusantara Hotel — Modern Clean Light (Airbnb / Apple macOS Style)
+   Berjalan di atas base stylesheet AtlantaFX CupertinoLight
+   ========================================================================== */
+
+.root {
+    -fx-font-family: "Segoe UI", "SF Pro Display", "Inter", Arial, sans-serif;
+    -fx-font-size: 13px;
+    -fx-background-color: #F7F7F5;
+    -fx-text-fill: #111827;
+}
+
+/* ---------- IKON VEKTOR SVG ---------- */
+.svg-icon {
+    -fx-fill: transparent;
+    -fx-stroke: #4B5563;
+}
+
+.nav-pill:hover .svg-icon {
+    -fx-stroke: #111827;
+}
+
+.nav-pill-active .svg-icon,
+.nav-pill-active:hover .svg-icon,
+.btn-accent .svg-icon,
+.btn-gold .svg-icon,
+.btn-emerald .svg-icon,
+.brand-emblem .svg-icon {
+    -fx-stroke: #FFFFFF;
+}
+
+.btn-outline .svg-icon {
+    -fx-stroke: #374151;
+}
+
+.kpi-icon-gold .svg-icon,
+.invoice-icon .svg-icon {
+    -fx-stroke: #B6861C;
+}
+
+.kpi-icon-emerald .svg-icon {
+    -fx-stroke: #059669;
+}
+
+.kpi-icon-amber .svg-icon {
+    -fx-stroke: #D97706;
+}
+
+.kpi-icon-blue .svg-icon {
+    -fx-stroke: #2563EB;
+}
+
+/* ---------- AIRY LIGHT SIDEBAR ---------- */
+.sidebar {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 20 14 18 14;
+    -fx-border-color: transparent #EBEAEA transparent transparent;
+    -fx-border-width: 0 1 0 0;
+}
+
+.brand-card {
+    -fx-background-color: #FAF9F6;
+    -fx-background-radius: 14;
+    -fx-border-color: #EFECE4;
+    -fx-border-radius: 14;
+    -fx-padding: 12 14 12 14;
+}
+
+.brand-emblem {
+    -fx-background-color: linear-gradient(to bottom right, #D4A938, #B6861C);
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-min-width: 36;
+    -fx-min-height: 36;
+    -fx-max-width: 36;
+    -fx-max-height: 36;
+    -fx-alignment: CENTER;
+}
+
+.brand-title {
+    -fx-font-size: 14.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.brand-subtitle {
+    -fx-font-size: 11px;
+    -fx-text-fill: #8A6110;
+    -fx-font-weight: 600;
+}
+
+.sidebar-section {
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #9CA3AF;
+    -fx-padding: 10 12 2 12;
+}
+
+.nav-pill {
+    -fx-background-color: transparent;
+    -fx-text-fill: #4B5563;
+    -fx-font-size: 13.5px;
+    -fx-font-weight: 600;
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 10 14 10 14;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+    -fx-cursor: hand;
+}
+
+.nav-pill:hover {
+    -fx-background-color: #F3F4F6;
+    -fx-text-fill: #111827;
+}
+
+.nav-pill-active {
+    -fx-background-color: #111827;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(17, 24, 39, 0.16), 8, 0, 0, 2);
+}
+
+.nav-pill-active:hover {
+    -fx-background-color: #1F2937;
+    -fx-text-fill: #FFFFFF;
+}
+
+.sidebar-widget {
+    -fx-background-color: #F9FAFB;
+    -fx-background-radius: 14;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 14;
+    -fx-padding: 14;
+}
+
+.sidebar-widget-title {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6B7280;
+}
+
+.sidebar-widget-pct {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.sidebar-widget-note {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6B7280;
+}
+
+/* ---------- TOP HEADER BAR ---------- */
+.top-bar {
+    -fx-background-color: #FFFFFF;
+    -fx-padding: 15 26 15 26;
+    -fx-border-color: transparent transparent #EBEAEA transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.header-title {
+    -fx-font-size: 21px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.header-subtitle {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #6B7280;
+}
+
+.date-chip {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #374151;
+    -fx-background-color: #F3F4F6;
+    -fx-background-radius: 999;
+    -fx-padding: 7 14 7 14;
+}
+
+/* ---------- CONTENT CANVAS & FLOATING BENTO CARDS ---------- */
+.page-container {
+    -fx-background-color: #F7F7F5;
+    -fx-padding: 20 26 24 26;
+}
+
+.page-scroll {
+    -fx-background-color: #F7F7F5;
+    -fx-background: #F7F7F5;
+    -fx-border-color: transparent;
+}
+
+.page-scroll > .viewport {
+    -fx-background-color: #F7F7F5;
+}
+
+.bento-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.05), 16, 0, 0, 4);
+}
+
+.welcome-banner {
+    -fx-background-color: linear-gradient(to right, #FFFDF7, #FAF4E1);
+    -fx-background-radius: 16;
+    -fx-border-color: #ECE0BD;
+    -fx-border-radius: 16;
+    -fx-border-width: 1;
+    -fx-padding: 20 24 20 24;
+    -fx-effect: dropshadow(gaussian, rgba(182, 134, 28, 0.08), 16, 0, 0, 4);
+}
+
+.welcome-title {
+    -fx-font-size: 20px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.welcome-subtitle {
+    -fx-font-size: 12.5px;
+    -fx-text-fill: #6B7280;
+}
+
+.card-title {
+    -fx-font-size: 15.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.card-subtitle {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6B7280;
+}
+
+.field-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #374151;
+}
+
+/* ---------- BENTO KPI CARDS ---------- */
+.kpi-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 16;
+    -fx-padding: 16 18 16 18;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.05), 14, 0, 0, 3);
+}
+
+.kpi-icon {
+    -fx-min-width: 34;
+    -fx-min-height: 34;
+    -fx-max-width: 34;
+    -fx-max-height: 34;
+    -fx-background-radius: 10;
+    -fx-alignment: CENTER;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.kpi-icon-gold {
+    -fx-background-color: #FDF6E3;
+    -fx-text-fill: #B6861C;
+}
+
+.kpi-icon-emerald {
+    -fx-background-color: #ECFDF5;
+    -fx-text-fill: #059669;
+}
+
+.kpi-icon-amber {
+    -fx-background-color: #FFFBEB;
+    -fx-text-fill: #D97706;
+}
+
+.kpi-icon-blue {
+    -fx-background-color: #EFF6FF;
+    -fx-text-fill: #2563EB;
+}
+
+.kpi-label {
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-text-fill: #6B7280;
+}
+
+.kpi-value {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.kpi-value-small {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.kpi-note {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: #6B7280;
+}
+
+.gold-progress > .bar {
+    -fx-background-color: linear-gradient(to right, #C59B27, #E2BD56);
+    -fx-background-radius: 999;
+}
+
+.gold-progress > .track {
+    -fx-background-color: #E5E7EB;
+    -fx-background-radius: 999;
+}
+
+/* ---------- AIRBNB-STYLE ROOM LISTING CARDS ---------- */
+.listing-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 16;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 16;
+    -fx-pref-width: 286;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.05), 14, 0, 0, 3);
+}
+
+.listing-card:hover {
+    -fx-border-color: #D1D5DB;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.11), 18, 0, 0, 6);
+}
+
+.listing-band-standard {
+    -fx-background-color: linear-gradient(to right, #F0F9F4, #E6F4EC);
+    -fx-background-radius: 15 15 0 0;
+    -fx-padding: 13 16 13 16;
+}
+
+.listing-band-suite {
+    -fx-background-color: linear-gradient(to right, #FDF8EA, #F9EED2);
+    -fx-background-radius: 15 15 0 0;
+    -fx-padding: 13 16 13 16;
+}
+
+.listing-body {
+    -fx-padding: 14 16 16 16;
+}
+
+.listing-title {
+    -fx-font-size: 17px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.listing-meta {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6B7280;
+}
+
+.facility-chip {
+    -fx-background-color: #F3F4F6;
+    -fx-text-fill: #374151;
+    -fx-background-radius: 6;
+    -fx-padding: 3 8 3 8;
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+}
+
+.price-big {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.price-unit {
+    -fx-font-size: 11.5px;
+    -fx-text-fill: #6B7280;
+}
+
+/* Dashboard mini room tiles */
+.mini-room-tile {
+    -fx-background-color: #FAFAFA;
+    -fx-background-radius: 12;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 12;
+    -fx-padding: 13 15 13 15;
+    -fx-pref-width: 228;
+}
+
+.mini-room-tile:hover {
+    -fx-background-color: #FFFFFF;
+    -fx-border-color: #D1D5DB;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.07), 12, 0, 0, 3);
+}
+
+/* ---------- SEGMENTED FILTER PILLS ---------- */
+.filter-bar {
+    -fx-background-color: #F3F4F6;
+    -fx-background-radius: 10;
+    -fx-padding: 4;
+}
+
+.filter-pill {
+    -fx-background-color: transparent;
+    -fx-text-fill: #4B5563;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12 6 12;
+    -fx-cursor: hand;
+}
+
+.filter-pill:hover {
+    -fx-text-fill: #111827;
+    -fx-background-color: rgba(255, 255, 255, 0.6);
+}
+
+.filter-pill-active {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #111827;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 6, 0, 0, 1);
+}
+
+/* ---------- GUEST AVATAR CIRCLES ---------- */
+.avatar-circle {
+    -fx-min-width: 34;
+    -fx-min-height: 34;
+    -fx-max-width: 34;
+    -fx-max-height: 34;
+    -fx-background-radius: 999;
+    -fx-alignment: CENTER;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+}
+
+.avatar-vip {
+    -fx-background-color: #111827;
+    -fx-text-fill: #F6D88C;
+    -fx-border-color: #C59B27;
+    -fx-border-radius: 999;
+    -fx-border-width: 1.5;
+}
+
+.avatar-member {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #92400E;
+}
+
+.avatar-reguler {
+    -fx-background-color: #E5E7EB;
+    -fx-text-fill: #374151;
+}
+
+.guest-name {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.guest-id {
+    -fx-font-size: 11px;
+    -fx-text-fill: #6B7280;
+}
+
+/* ---------- STATUS & TIER PILL BADGES ---------- */
+.badge {
+    -fx-background-radius: 999;
+    -fx-padding: 4 10 4 10;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.badge-green {
+    -fx-background-color: #DCFCE7;
+    -fx-text-fill: #15803D;
+}
+
+.badge-amber {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #B45309;
+}
+
+.badge-blue {
+    -fx-background-color: #DBEAFE;
+    -fx-text-fill: #1D4ED8;
+}
+
+.badge-red {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #B91C1C;
+}
+
+.badge-gray {
+    -fx-background-color: #F3F4F6;
+    -fx-text-fill: #4B5563;
+}
+
+.badge-gold {
+    -fx-background-color: #FEF6E4;
+    -fx-text-fill: #9A6B11;
+}
+
+.badge-vip {
+    -fx-background-color: #111827;
+    -fx-text-fill: #F6D88C;
+    -fx-border-color: #C59B27;
+    -fx-border-radius: 999;
+    -fx-border-width: 1;
+}
+
+/* ---------- MODERN BUTTON SYSTEM ---------- */
+.btn-accent {
+    -fx-background-color: #111827;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-padding: 9 16 9 16;
+    -fx-cursor: hand;
+}
+
+.btn-accent:hover {
+    -fx-background-color: #1F2937;
+}
+
+.btn-gold {
+    -fx-background-color: #C59B27;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-padding: 9 16 9 16;
+    -fx-cursor: hand;
+}
+
+.btn-gold:hover {
+    -fx-background-color: #B0881D;
+}
+
+.btn-emerald {
+    -fx-background-color: #059669;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-padding: 9 16 9 16;
+    -fx-cursor: hand;
+}
+
+.btn-emerald:hover {
+    -fx-background-color: #047857;
+}
+
+.btn-outline {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #1F2937;
+    -fx-font-weight: 600;
+    -fx-border-color: #D1D5DB;
+    -fx-border-radius: 10;
+    -fx-background-radius: 10;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+}
+
+.btn-outline:hover {
+    -fx-background-color: #F9FAFB;
+    -fx-border-color: #9CA3AF;
+}
+
+.btn-danger-soft {
+    -fx-background-color: #FEF2F2;
+    -fx-text-fill: #DC2626;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-border-color: #FECACA;
+    -fx-border-radius: 10;
+    -fx-padding: 8 14 8 14;
+    -fx-cursor: hand;
+}
+
+.btn-danger-soft:hover {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #B91C1C;
+}
+
+.btn-icon-close {
+    -fx-background-color: #F3F4F6;
+    -fx-text-fill: #4B5563;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999;
+    -fx-min-width: 30;
+    -fx-min-height: 30;
+    -fx-max-width: 30;
+    -fx-max-height: 30;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.btn-icon-close:hover {
+    -fx-background-color: #E5E7EB;
+    -fx-text-fill: #111827;
+}
+
+/* ---------- TABLE VIEW POLISH ---------- */
+.table-view {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 12;
+}
+
+.table-view .column-header-background {
+    -fx-background-color: #FAFAFA;
+    -fx-border-color: transparent transparent #EBEAEA transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.table-view .column-header .label {
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6B7280;
+    -fx-alignment: CENTER_LEFT;
+}
+
+.table-row-cell {
+    -fx-cell-size: 56px;
+}
+
+.table-cell {
+    -fx-alignment: CENTER_LEFT;
+    -fx-padding: 0 12 0 12;
+}
+
+.table-row-cell:hover {
+    -fx-background-color: #F9FAFB;
+}
+
+.table-row-cell:selected {
+    -fx-background-color: #FDF8EA;
+}
+
+.table-row-cell:selected .text {
+    -fx-fill: #111827;
+}
+
+/* ---------- BOUTIQUE INVOICE CARD & CHECKOUT ---------- */
+.invoice-breakdown {
+    -fx-background-color: #F9FAFB;
+    -fx-background-radius: 12;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 12;
+    -fx-padding: 15;
+}
+
+.summary-total {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #059669;
+}
+
+.invoice-ticket {
+    -fx-background-color: #FFFDF8;
+    -fx-background-radius: 16;
+    -fx-border-color: #EADCB7;
+    -fx-border-radius: 16;
+    -fx-border-width: 1.5;
+    -fx-padding: 20;
+    -fx-effect: dropshadow(gaussian, rgba(182, 134, 28, 0.08), 14, 0, 0, 4);
+}
+
+.invoice-hotel-name {
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.invoice-stamp {
+    -fx-background-color: #DCFCE7;
+    -fx-text-fill: #15803D;
+    -fx-border-color: #86EFAC;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 4 12 4 12;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.invoice-row-label {
+    -fx-font-size: 12px;
+    -fx-text-fill: #6B7280;
+}
+
+.invoice-row-value {
+    -fx-font-size: 12.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.invoice-total-box {
+    -fx-background-color: #FAF4E1;
+    -fx-background-radius: 10;
+    -fx-padding: 11 14 11 14;
+}
+
+/* ---------- IN-APP MODAL OVERLAY ---------- */
+.modal-backdrop {
+    -fx-background-color: rgba(17, 24, 39, 0.42);
+}
+
+.modal-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 18;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 18;
+    -fx-padding: 24;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.24), 36, 0, 0, 12);
+}
+
+.modal-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+/* ---------- SLIDING TOAST NOTIFICATIONS ---------- */
+.toast-card {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 12;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 12;
+    -fx-padding: 12 16 12 16;
+    -fx-min-width: 290;
+    -fx-max-width: 370;
+    -fx-cursor: hand;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.14), 18, 0, 0, 5);
+}
+
+.toast-success {
+    -fx-border-color: #E5E7EB #E5E7EB #E5E7EB #10B981;
+    -fx-border-width: 1 1 1 4;
+}
+
+.toast-warning {
+    -fx-border-color: #E5E7EB #E5E7EB #E5E7EB #F59E0B;
+    -fx-border-width: 1 1 1 4;
+}
+
+.toast-error {
+    -fx-border-color: #E5E7EB #E5E7EB #E5E7EB #EF4444;
+    -fx-border-width: 1 1 1 4;
+}
+
+.toast-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.toast-msg {
+    -fx-font-size: 12px;
+    -fx-text-fill: #4B5563;
+}

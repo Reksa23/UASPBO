@@ -1,0 +1,340 @@
+package com.hotelreservation.view;
+
+import com.hotelreservation.exception.PembayaranGagalException;
+import com.hotelreservation.exception.ValidasiInputException;
+import com.hotelreservation.model.MetodePembayaran;
+import com.hotelreservation.model.Pembayaran;
+import com.hotelreservation.model.Reservasi;
+import com.hotelreservation.service.HotelService;
+
+import javafx.collections.FXCollections;
+import javafx.geometry.Pos;
+import javafx.scene.control.Button;
+import javafx.scene.control.ComboBox;
+import javafx.scene.control.Label;
+import javafx.scene.control.Separator;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.scene.layout.ColumnConstraints;
+import javafx.scene.layout.GridPane;
+import javafx.scene.layout.HBox;
+import javafx.scene.layout.Priority;
+import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
+import javafx.scene.layout.VBox;
+
+import java.time.format.DateTimeFormatter;
+
+/**
+ * Layar 5 (Pembayaran): checkout pelunasan di kiri dan Visual Boutique Invoice Card
+ * serta riwayat pembayaran lunas di kanan.
+ */
+public final class PembayaranPanel extends HBox {
+
+    private static final DateTimeFormatter FMT_WAKTU = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm");
+
+    private final HotelService service;
+    private final Runnable onDataChanged;
+
+    private final ComboBox<Reservasi> cbReservasi = new ComboBox<>();
+    private final ComboBox<MetodePembayaran> cbMetode = new ComboBox<>();
+    private final TextField tfNominal = new TextField();
+
+    private final VBox ringkasanBox;
+    private final Label lblDeskripsi = new Label("Pilih reservasi untuk melihat rincian tagihan.");
+    private final Label lblBiayaKamar = new Label("-");
+    private final Label lblDiskon = new Label("-");
+    private final Label lblAdmin = new Label("-");
+    private final Label lblTotal = new Label("Rp0");
+
+    private final VBox invoiceCard;
+    private final Label lblInvStamp = new Label("MENUNGGU");
+    private final Label lblInvId = new Label("-");
+    private final Label lblInvKode = new Label("-");
+    private final Label lblInvTanggal = new Label("-");
+    private final Label lblInvMetode = new Label("-");
+    private final Label lblInvTagihan = new Label("-");
+    private final Label lblInvAdmin = new Label("-");
+    private final Label lblInvBayar = new Label("-");
+    private final Label lblInvKembali = new Label("-");
+    private final Label lblInvTotal = new Label("Rp0");
+    private Pembayaran kwitansiAktif;
+
+    private final TableView<Pembayaran> tabelRiwayat = new TableView<>();
+
+    public PembayaranPanel(HotelService service, Runnable onDataChanged) {
+        this.service = service;
+        this.onDataChanged = onDataChanged;
+        getStyleClass().add("page-container");
+        setSpacing(18);
+
+        this.ringkasanBox = buatKotakRingkasan();
+        VBox kolomKiri = buatKolomForm();
+        kolomKiri.setPrefWidth(425);
+        kolomKiri.setMinWidth(390);
+
+        this.invoiceCard = buatKartuInvoice();
+        VBox kolomKanan = buatKolomKanan();
+        HBox.setHgrow(kolomKanan, Priority.ALWAYS);
+
+        getChildren().addAll(kolomKiri, kolomKanan);
+        refresh();
+    }
+
+    private VBox buatKolomForm() {
+        Label judul = new Label("Checkout & Pelunasan");
+        judul.getStyleClass().add("card-title");
+        Label sub = new Label("Pilih reservasi belum lunas dan metode pembayaran.");
+        sub.getStyleClass().add("card-subtitle");
+        sub.setWrapText(true);
+
+        cbReservasi.setPromptText("Pilih reservasi belum lunas");
+        cbReservasi.setMaxWidth(Double.MAX_VALUE);
+        cbReservasi.setOnAction(e -> perbaruiRingkasan());
+
+        cbMetode.setItems(FXCollections.observableArrayList(MetodePembayaran.values()));
+        cbMetode.getSelectionModel().selectFirst();
+        cbMetode.setMaxWidth(Double.MAX_VALUE);
+        cbMetode.setOnAction(e -> perbaruiRingkasan());
+
+        tfNominal.setPromptText("Masukkan nominal pembayaran (Rp)");
+        HBox.setHgrow(tfNominal, Priority.ALWAYS);
+
+        Button btnNominalPas = UiHelper.buatTombol("Uang Pas", "btn-outline", this::aksiIsiNominalPas);
+        HBox barisNominal = new HBox(8, tfNominal, btnNominalPas);
+        barisNominal.setAlignment(Pos.CENTER_LEFT);
+
+        Button btnBayar = UiHelper.buatTombol("Bayar Sekarang", "btn-emerald", this::aksiBayar);
+        btnBayar.setMaxWidth(Double.MAX_VALUE);
+
+        return UiHelper.kartu(
+                14,
+                new VBox(2, judul, sub),
+                new VBox(5, UiHelper.labelField("Reservasi Belum Lunas"), cbReservasi),
+                new VBox(5, UiHelper.labelField("Metode Pembayaran"), cbMetode),
+                ringkasanBox,
+                new VBox(5, UiHelper.labelField("Nominal Dibayar"), barisNominal),
+                btnBayar);
+    }
+
+    private VBox buatKotakRingkasan() {
+        lblDeskripsi.getStyleClass().add("card-subtitle");
+        lblDeskripsi.setWrapText(true);
+        lblTotal.getStyleClass().add("summary-total");
+
+        GridPane grid = new GridPane();
+        grid.setHgap(10);
+        grid.setVgap(7);
+        ColumnConstraints col1 = new ColumnConstraints();
+        col1.setHgrow(Priority.ALWAYS);
+        grid.getColumnConstraints().addAll(col1, new ColumnConstraints());
+
+        grid.addRow(0, new Label("Biaya Kamar"), lblBiayaKamar);
+        grid.addRow(1, new Label("Diskon Keanggotaan"), lblDiskon);
+        grid.addRow(2, new Label("Biaya Admin"), lblAdmin);
+
+        HBox barisTotal = new HBox(10, UiHelper.labelField("TOTAL TAGIHAN"), lblTotal);
+        barisTotal.setAlignment(Pos.CENTER_LEFT);
+        HBox.setHgrow(barisTotal.getChildren().get(0), Priority.ALWAYS);
+
+        VBox box = new VBox(9, lblDeskripsi, new Separator(), grid, new Separator(), barisTotal);
+        box.getStyleClass().add("invoice-breakdown");
+        return box;
+    }
+
+    private VBox buatKartuInvoice() {
+        StackPane invIcon = new StackPane(IconFactory.buat(IconFactory.CROWN, 16));
+        invIcon.getStyleClass().add("invoice-icon");
+        Label hotelTitle = new Label("GRAND NUSANTARA HOTEL");
+        hotelTitle.getStyleClass().add("invoice-hotel-name");
+        HBox titleRow = new HBox(7, invIcon, hotelTitle);
+        titleRow.setAlignment(Pos.CENTER_LEFT);
+        Label sub = new Label("Kwitansi Pembayaran Resmi");
+        sub.getStyleClass().add("card-subtitle");
+
+        lblInvStamp.getStyleClass().add("invoice-stamp");
+        Button btnSalin = UiHelper.buatTombol("Salin Teks", "btn-outline", this::aksiSalinKwitansi);
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+        HBox header = new HBox(10, new VBox(2, titleRow, sub), spacer, lblInvStamp, btnSalin);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        GridPane grid = new GridPane();
+        grid.setHgap(24);
+        grid.setVgap(10);
+        for (int i = 0; i < 4; i++) {
+            ColumnConstraints col = new ColumnConstraints();
+            col.setPercentWidth(25.0);
+            grid.getColumnConstraints().add(col);
+        }
+
+        grid.add(buatFieldInvoice("ID Pembayaran", lblInvId), 0, 0);
+        grid.add(buatFieldInvoice("Kode Reservasi", lblInvKode), 1, 0);
+        grid.add(buatFieldInvoice("Tanggal Bayar", lblInvTanggal), 2, 0);
+        grid.add(buatFieldInvoice("Metode", lblInvMetode), 3, 0);
+
+        grid.add(buatFieldInvoice("Tagihan Kamar", lblInvTagihan), 0, 1);
+        grid.add(buatFieldInvoice("Biaya Admin", lblInvAdmin), 1, 1);
+        grid.add(buatFieldInvoice("Nominal Dibayar", lblInvBayar), 2, 1);
+        grid.add(buatFieldInvoice("Kembalian", lblInvKembali), 3, 1);
+
+        Label lblTotalJudul = UiHelper.labelField("TOTAL DIBAYAR");
+        lblInvTotal.getStyleClass().add("summary-total");
+        Region spTotal = new Region();
+        HBox.setHgrow(spTotal, Priority.ALWAYS);
+        HBox totalBox = new HBox(10, lblTotalJudul, spTotal, lblInvTotal);
+        totalBox.setAlignment(Pos.CENTER_LEFT);
+        totalBox.getStyleClass().add("invoice-total-box");
+
+        VBox ticket = new VBox(14, header, new Separator(), grid, totalBox);
+        ticket.getStyleClass().add("invoice-ticket");
+        return ticket;
+    }
+
+    private VBox buatFieldInvoice(String label, Label valueLabel) {
+        Label lbl = new Label(label);
+        lbl.getStyleClass().add("invoice-row-label");
+        valueLabel.getStyleClass().add("invoice-row-value");
+        return new VBox(2, lbl, valueLabel);
+    }
+
+    private VBox buatKolomKanan() {
+        Label judulRiwayat = new Label("Riwayat Pembayaran Lunas");
+        judulRiwayat.getStyleClass().add("card-title");
+        Label subRiwayat = new Label("Klik baris mana saja untuk menampilkan ulang kwitansinya di atas.");
+        subRiwayat.getStyleClass().add("card-subtitle");
+
+        tabelRiwayat.getColumns().add(UiHelper.<Pembayaran>kolom("ID Bayar", Pembayaran::getIdPembayaran, 95));
+        tabelRiwayat.getColumns().add(UiHelper.<Pembayaran>kolom("Reservasi", Pembayaran::getKodeReservasi, 100));
+        tabelRiwayat.getColumns().add(UiHelper.<Pembayaran>kolom("Metode", p -> p.getMetode().getLabel(), 130));
+        tabelRiwayat.getColumns().add(UiHelper.<Pembayaran>kolom("Total Dibayar", p -> UiHelper.rupiah(p.hitungTotalDibayar()), 135));
+        tabelRiwayat.getColumns().add(UiHelper.<Pembayaran>kolomBadge(
+                "Status", p -> p.isLunas() ? "Lunas" : "Belum Lunas", p -> "badge-green", 95));
+        UiHelper.konfigurasiTabel(tabelRiwayat, "Belum ada pembayaran yang tercatat.");
+        VBox.setVgrow(tabelRiwayat, Priority.ALWAYS);
+
+        tabelRiwayat.getSelectionModel().selectedItemProperty().addListener((obs, lama, baru) -> {
+            if (baru != null) {
+                tampilkanInvoice(baru);
+            }
+        });
+
+        VBox kartuRiwayat = UiHelper.kartu(10, new VBox(2, judulRiwayat, subRiwayat), tabelRiwayat);
+        VBox.setVgrow(kartuRiwayat, Priority.ALWAYS);
+
+        return new VBox(16, invoiceCard, kartuRiwayat);
+    }
+
+    private void tampilkanInvoice(Pembayaran p) {
+        this.kwitansiAktif = p;
+        if (p == null) {
+            return;
+        }
+        lblInvStamp.setText(p.isLunas() ? "LUNAS" : "BELUM LUNAS");
+        lblInvId.setText(p.getIdPembayaran());
+        lblInvKode.setText(p.getKodeReservasi());
+        lblInvTanggal.setText(p.getTanggalBayar().format(FMT_WAKTU));
+        lblInvMetode.setText(p.getMetode().getLabel());
+        lblInvTagihan.setText(UiHelper.rupiah(p.getTotalTagihan()));
+        lblInvAdmin.setText(UiHelper.rupiah(p.getBiayaAdmin()));
+        lblInvBayar.setText(UiHelper.rupiah(p.getNominalBayar()));
+        lblInvKembali.setText(UiHelper.rupiah(p.hitungKembalian()));
+        lblInvTotal.setText(UiHelper.rupiah(p.hitungTotalDibayar()));
+        UiHelper.animasiSorot(invoiceCard);
+    }
+
+    private void perbaruiRingkasan() {
+        Reservasi r = cbReservasi.getValue();
+        MetodePembayaran metode = cbMetode.getValue();
+        if (r == null || metode == null) {
+            lblDeskripsi.setText("Semua reservasi aktif saat ini sudah lunas.");
+            lblBiayaKamar.setText("-");
+            lblDiskon.setText("-");
+            lblAdmin.setText("-");
+            lblTotal.setText("Rp0");
+            return;
+        }
+        try {
+            double total = service.hitungEstimasiTotalBayar(r.getKodeReservasi(), metode);
+            lblDeskripsi.setText(r.getDeskripsiTagihan() + " • Tamu: " + r.getTamu().getNama());
+            lblBiayaKamar.setText(UiHelper.rupiah(r.hitungBiayaKamar()));
+            double diskon = r.hitungDiskon();
+            lblDiskon.setText((diskon > 0)
+                    ? "- " + UiHelper.rupiah(diskon) + " (" + r.getTamu().getTipeMember().getLabel() + ")"
+                    : UiHelper.rupiah(0));
+            lblAdmin.setText(UiHelper.rupiah(metode.getBiayaAdmin()));
+            lblTotal.setText(UiHelper.rupiah(total));
+            UiHelper.animasiSorot(ringkasanBox);
+        } catch (ValidasiInputException e) {
+            UiHelper.peringatan(e.getMessage());
+        }
+    }
+
+    private void aksiIsiNominalPas() {
+        Reservasi r = cbReservasi.getValue();
+        if (r == null) {
+            UiHelper.peringatan("Pilih reservasi terlebih dahulu.");
+            return;
+        }
+        try {
+            double total = service.hitungEstimasiTotalBayar(r.getKodeReservasi(), cbMetode.getValue());
+            tfNominal.setText(String.valueOf(Math.round(total)));
+            UiHelper.animasiSorot(tfNominal);
+        } catch (ValidasiInputException e) {
+            UiHelper.peringatan(e.getMessage());
+        }
+    }
+
+    private void aksiBayar() {
+        Reservasi r = cbReservasi.getValue();
+        if (r == null) {
+            UiHelper.peringatan("Pilih reservasi yang akan dibayar terlebih dahulu.");
+            return;
+        }
+        try {
+            double nominal = Double.parseDouble(tfNominal.getText().trim());
+            Pembayaran bukti = service.prosesPembayaran(r.getKodeReservasi(), cbMetode.getValue(), nominal);
+            tampilkanInvoice(bukti);
+            tfNominal.clear();
+            refresh();
+            onDataChanged.run();
+            UiHelper.info("Pembayaran " + bukti.getIdPembayaran() + " berhasil dikonfirmasi LUNAS.");
+        } catch (NumberFormatException e) {
+            UiHelper.peringatan("Nominal pembayaran harus berupa angka valid.");
+        } catch (ValidasiInputException e) {
+            UiHelper.peringatan(e.getMessage());
+        } catch (PembayaranGagalException e) {
+            UiHelper.error(e.getMessage());
+        }
+    }
+
+    private void aksiSalinKwitansi() {
+        if (kwitansiAktif == null) {
+            UiHelper.peringatan("Belum ada kwitansi yang dipilih untuk disalin.");
+            return;
+        }
+        ClipboardContent content = new ClipboardContent();
+        content.putString(kwitansiAktif.cetakKwitansi());
+        Clipboard.getSystemClipboard().setContent(content);
+        UiHelper.info("Teks kwitansi " + kwitansiAktif.getIdPembayaran() + " berhasil disalin ke clipboard.");
+    }
+
+    public void refresh() {
+        cbReservasi.getSelectionModel().clearSelection();
+        cbReservasi.setItems(FXCollections.observableArrayList(service.ambilReservasiBelumLunas()));
+        if (!cbReservasi.getItems().isEmpty()) {
+            cbReservasi.getSelectionModel().selectFirst();
+        }
+        perbaruiRingkasan();
+
+        var riwayat = service.ambilRiwayatPembayaran();
+        tabelRiwayat.setItems(FXCollections.observableArrayList(riwayat));
+        tabelRiwayat.refresh();
+        if (kwitansiAktif == null && !riwayat.isEmpty()) {
+            tampilkanInvoice(riwayat.get(riwayat.size() - 1));
+        }
+    }
+}
