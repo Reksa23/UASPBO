@@ -345,6 +345,12 @@
     -fx-padding: 13 16 13 16;
 }
 
+.listing-band-custom {
+    -fx-background-color: linear-gradient(to right, #EEF4FF, #E2ECFF);
+    -fx-background-radius: 15 15 0 0;
+    -fx-padding: 13 16 13 16;
+}
+
 .listing-body {
     -fx-padding: 14 16 16 16;
 }
@@ -367,6 +373,47 @@
     -fx-padding: 3 8 3 8;
     -fx-font-size: 11px;
     -fx-font-weight: 600;
+}
+
+.facility-chip-removable {
+    -fx-background-color: #F3F4F6;
+    -fx-background-radius: 999;
+    -fx-border-color: #E5E7EB;
+    -fx-border-radius: 999;
+    -fx-padding: 3 6 3 10;
+}
+
+.facility-chip-remove {
+    -fx-background-color: transparent;
+    -fx-text-fill: #6B7280;
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-padding: 0 3 0 3;
+    -fx-background-radius: 999;
+    -fx-cursor: hand;
+}
+
+.facility-chip-remove:hover {
+    -fx-background-color: #FEE2E2;
+    -fx-text-fill: #DC2626;
+}
+
+.facility-preset-btn {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #4B5563;
+    -fx-border-color: #D1D5DB;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 3 9 3 9;
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-cursor: hand;
+}
+
+.facility-preset-btn:hover {
+    -fx-background-color: #FAF4E1;
+    -fx-border-color: #D4A938;
+    -fx-text-fill: #8A6110;
 }
 
 .price-big {
@@ -608,6 +655,10 @@
     -fx-background-radius: 12;
     -fx-border-color: #EBEAEA;
     -fx-border-radius: 12;
+    -color-cell-bg-selected: #FDF8EA;
+    -color-cell-bg-selected-focused: #FDF8EA;
+    -color-cell-fg-selected: #111827;
+    -color-cell-fg-selected-focused: #111827;
 }
 
 .table-view .column-header-background {
@@ -632,16 +683,19 @@
     -fx-padding: 0 12 0 12;
 }
 
-.table-row-cell:hover {
-    -fx-background-color: #F9FAFB;
+.table-row-cell:filled:hover {
+    -fx-background-color: #EBEAEA, #F9FAFB;
+    -fx-background-insets: 0, 0 0 1 0;
 }
 
-.table-row-cell:selected {
-    -fx-background-color: #FDF8EA;
+.table-row-cell:filled:selected,
+.table-row-cell:filled:selected:hover {
+    -fx-background-color: #EBEAEA, #FDF8EA;
+    -fx-background-insets: 0, 0 0 1 0;
 }
 
-.table-row-cell:selected .text {
-    -fx-fill: #111827;
+.table-row-cell:filled:selected > .table-cell {
+    -fx-text-fill: #111827;
 }
 
 /* ---------- BOUTIQUE INVOICE CARD & CHECKOUT ---------- */
@@ -760,4 +814,209 @@
 .toast-msg {
     -fx-font-size: 12px;
     -fx-text-fill: #4B5563;
+}
+
+/* ---------- UNIFIED DATE RANGE CALENDAR ---------- */
+.cal-box {
+    -fx-background-color: #FAFAFA;
+    -fx-background-radius: 14;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 14;
+    -fx-padding: 12;
+}
+
+.cal-summary-pill {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-border-color: #E5E7EB;
+    -fx-border-radius: 10;
+    -fx-padding: 6 10 6 10;
+}
+
+.cal-summary-label {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6B7280;
+}
+
+.cal-summary-val {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.cal-duration-chip {
+    -fx-background-color: #FAF4E1;
+    -fx-text-fill: #8A6110;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999;
+    -fx-padding: 5 10 5 10;
+}
+
+.cal-nav-btn {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #374151;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+    -fx-border-color: #E5E7EB;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-min-width: 28;
+    -fx-min-height: 28;
+    -fx-max-width: 28;
+    -fx-max-height: 28;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.cal-nav-btn:hover {
+    -fx-background-color: #F3F4F6;
+}
+
+.cal-month-label {
+    -fx-font-size: 13.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.cal-weekday {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #9CA3AF;
+}
+
+.cal-day {
+    -fx-background-color: transparent;
+    -fx-text-fill: #1F2937;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-background-radius: 8;
+    -fx-border-radius: 8;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.cal-day:hover {
+    -fx-background-color: #F3F4F6;
+}
+
+.cal-day-today {
+    -fx-border-color: #C59B27;
+    -fx-border-radius: 8;
+    -fx-border-width: 1.2;
+    -fx-font-weight: bold;
+}
+
+.cal-day-in-range {
+    -fx-background-color: #FAF4E1;
+    -fx-text-fill: #8A6110;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+}
+
+.cal-day-preview {
+    -fx-background-color: #FDF8EA;
+    -fx-text-fill: #9A6B11;
+    -fx-background-radius: 6;
+}
+
+.cal-day-edge,
+.cal-day-edge:hover {
+    -fx-background-color: #111827;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-weight: bold;
+    -fx-background-radius: 8;
+}
+
+.cal-day-disabled {
+    -fx-background-color: transparent;
+    -fx-text-fill: #D1D5DB;
+    -fx-opacity: 0.65;
+    -fx-cursor: default;
+}
+
+/* ---------- POLISHED TWO-COLUMN ROOM MODAL ---------- */
+.modal-section-card {
+    -fx-background-color: #FAFAFA;
+    -fx-background-radius: 14;
+    -fx-border-color: #EBEAEA;
+    -fx-border-radius: 14;
+    -fx-padding: 16;
+}
+
+.modal-section-title {
+    -fx-font-size: 10.5px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6B7280;
+}
+
+.modal-perk-box {
+    -fx-background-color: #FFFDF7;
+    -fx-background-radius: 10;
+    -fx-border-color: #EFE4C6;
+    -fx-border-radius: 10;
+    -fx-padding: 9 12 9 12;
+}
+
+.facility-selected-box {
+    -fx-background-color: #FFFFFF;
+    -fx-background-radius: 10;
+    -fx-border-color: #E5E7EB;
+    -fx-border-radius: 10;
+    -fx-padding: 10;
+}
+
+.facility-preset-active,
+.facility-preset-active:hover {
+    -fx-background-color: #FAF4E1;
+    -fx-border-color: #C59B27;
+    -fx-text-fill: #8A6110;
+    -fx-font-weight: bold;
+}
+
+.btn-chip-reset {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #4B5563;
+    -fx-font-size: 11px;
+    -fx-font-weight: 600;
+    -fx-border-color: #D1D5DB;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 3 10 3 10;
+    -fx-cursor: hand;
+}
+
+.btn-chip-reset:hover {
+    -fx-background-color: #F3F4F6;
+    -fx-text-fill: #111827;
+}
+
+.btn-outline-sm {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #1F2937;
+    -fx-font-size: 12px;
+    -fx-font-weight: 600;
+    -fx-border-color: #D1D5DB;
+    -fx-border-radius: 8;
+    -fx-background-radius: 8;
+    -fx-padding: 6 12 6 12;
+    -fx-cursor: hand;
+}
+
+.btn-outline-sm:hover {
+    -fx-background-color: #F9FAFB;
+    -fx-border-color: #9CA3AF;
+}
+
+.modal-price-label {
+    -fx-font-size: 10px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #6B7280;
+}
+
+.modal-price-val {
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #8A6110;
 }

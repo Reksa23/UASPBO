@@ -5,6 +5,7 @@ import com.hotelreservation.exception.PembayaranGagalException;
 import com.hotelreservation.exception.ValidasiInputException;
 import com.hotelreservation.model.Hotel;
 import com.hotelreservation.model.Kamar;
+import com.hotelreservation.model.KamarKustom;
 import com.hotelreservation.model.KamarStandard;
 import com.hotelreservation.model.KamarSuite;
 import com.hotelreservation.model.MetodePembayaran;
@@ -18,8 +19,10 @@ import com.hotelreservation.repository.HotelRepository;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 
 /**
  * Service utama yang mengorkestrasi seluruh logika bisnis hotel, tamu, reservasi,
@@ -43,12 +46,12 @@ public class HotelService {
      */
     public void muatDataAwal() {
         try {
-            tambahKamar(new KamarStandard("101", 1, 450_000, 2, false));
-            tambahKamar(new KamarStandard("102", 1, 450_000, 2, true));
-            tambahKamar(new KamarStandard("103", 1, 475_000, 2, true));
-            tambahKamar(new KamarSuite("201", 2, 1_100_000, 4, 150_000, true));
-            tambahKamar(new KamarSuite("202", 2, 1_100_000, 4, 150_000, true));
-            tambahKamar(new KamarSuite("203", 2, 1_050_000, 4, 100_000, false));
+            tambahKamar(new KamarStandard("101", "Nusantara Cozy Standard", 1, 450_000, 2, false, KamarStandard.fasilitasDefault()));
+            tambahKamar(new KamarStandard("102", "Garden View Standard", 1, 450_000, 2, true, KamarStandard.fasilitasDefault()));
+            tambahKamar(new KamarStandard("103", "City Comfort Standard", 1, 475_000, 2, true, KamarStandard.fasilitasDefault()));
+            tambahKamar(new KamarSuite("201", "Grand Heritage Suite", 2, 1_100_000, 4, 150_000, true, KamarSuite.fasilitasDefault()));
+            tambahKamar(new KamarSuite("202", "Royal Panorama Suite", 2, 1_100_000, 4, 150_000, true, KamarSuite.fasilitasDefault()));
+            tambahKamar(new KamarSuite("203", "Executive Terrace Suite", 2, 1_050_000, 4, 100_000, false, KamarSuite.fasilitasDefault()));
 
             Tamu tamu1 = daftarTamu("Reksa Mustofa", "3174011205060001", "reksa.mustofa@mail.com", "081288001101", TipeMember.VIP);
             Tamu tamu2 = daftarTamu("Anargya Raffa Bumi Natara", "3174022308060002", "anargya.raffa@mail.com", "081288002202", TipeMember.REGULER);
@@ -90,7 +93,25 @@ public class HotelService {
 
     public Kamar tambahKamarStandard(String nomor, int lantai, double hargaDasar, int kapasitas, boolean sarapan)
             throws ValidasiInputException, KamarTidakTersediaException {
-        Kamar kamar = new KamarStandard(nomor, lantai, hargaDasar, kapasitas, sarapan);
+        return tambahKamarStandard(
+                nomor,
+                (nomor == null || nomor.isBlank()) ? "" : "Standard " + nomor.trim(),
+                lantai,
+                hargaDasar,
+                kapasitas,
+                sarapan,
+                KamarStandard.fasilitasDefault());
+    }
+
+    public Kamar tambahKamarStandard(
+            String nomor,
+            String namaKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            boolean sarapan,
+            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
+        Kamar kamar = new KamarStandard(nomor, namaKamar, lantai, hargaDasar, kapasitas, sarapan, fasilitas);
         tambahKamar(kamar);
         return kamar;
     }
@@ -98,9 +119,92 @@ public class HotelService {
     public Kamar tambahKamarSuite(String nomor, int lantai, double hargaDasar, int kapasitas,
                                   double biayaButler, boolean loungeVip)
             throws ValidasiInputException, KamarTidakTersediaException {
-        Kamar kamar = new KamarSuite(nomor, lantai, hargaDasar, kapasitas, biayaButler, loungeVip);
+        return tambahKamarSuite(
+                nomor,
+                (nomor == null || nomor.isBlank()) ? "" : "Suite " + nomor.trim(),
+                lantai,
+                hargaDasar,
+                kapasitas,
+                biayaButler,
+                loungeVip,
+                KamarSuite.fasilitasDefault());
+    }
+
+    public Kamar tambahKamarSuite(
+            String nomor,
+            String namaKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            double biayaButler,
+            boolean loungeVip,
+            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
+        Kamar kamar = new KamarSuite(nomor, namaKamar, lantai, hargaDasar, kapasitas, biayaButler, loungeVip, fasilitas);
         tambahKamar(kamar);
         return kamar;
+    }
+
+    public Kamar tambahKamarKustom(
+            String nomor,
+            String namaKamar,
+            String tipeKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            double biayaTambahan,
+            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
+        Kamar kamar = new KamarKustom(nomor, namaKamar, tipeKamar, lantai, hargaDasar, kapasitas, biayaTambahan, fasilitas);
+        tambahKamar(kamar);
+        return kamar;
+    }
+
+    /**
+     * Memilih implementasi subclass Kamar secara fleksibel berdasarkan tipe kamar yang dimasukkan.
+     */
+    public Kamar tambahKamarFleksibel(
+            String nomor,
+            String namaKamar,
+            String tipeKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            double biayaTambahan,
+            boolean opsiKhusus,
+            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
+        validasiTeksWajib(tipeKamar, "Tipe kamar");
+        String tipeRapi = tipeKamar.trim();
+        if ("Standard".equalsIgnoreCase(tipeRapi)) {
+            return tambahKamarStandard(nomor, namaKamar, lantai, hargaDasar, kapasitas, opsiKhusus, fasilitas);
+        }
+        if ("Suite".equalsIgnoreCase(tipeRapi)) {
+            return tambahKamarSuite(nomor, namaKamar, lantai, hargaDasar, kapasitas, biayaTambahan, opsiKhusus, fasilitas);
+        }
+        return tambahKamarKustom(nomor, namaKamar, tipeRapi, lantai, hargaDasar, kapasitas, biayaTambahan, fasilitas);
+    }
+
+    public double estimasiHargaPerMalam(String tipeKamar, double hargaDasar, double biayaTambahan, boolean opsiKhusus) {
+        if (hargaDasar <= 0) {
+            return 0.0;
+        }
+        double tambahan = Math.max(0.0, biayaTambahan);
+        String rapi = (tipeKamar == null) ? "" : tipeKamar.trim();
+        if ("Standard".equalsIgnoreCase(rapi)) {
+            return hargaDasar + (opsiKhusus ? KamarStandard.BIAYA_SARAPAN : 0.0);
+        }
+        if ("Suite".equalsIgnoreCase(rapi)) {
+            return (hargaDasar * KamarSuite.FAKTOR_SUITE)
+                    + tambahan
+                    + (opsiKhusus ? KamarSuite.BIAYA_VIP_LOUNGE : 0.0);
+        }
+        return hargaDasar + tambahan;
+    }
+
+    public List<String> ambilDaftarTipeKamar() {
+        Set<String> tipeUnik = new LinkedHashSet<>();
+        for (Kamar kamar : repository.ambilSemuaKamar()) {
+            tipeUnik.add(kamar.getTipeKamar());
+        }
+        return new ArrayList<>(tipeUnik);
     }
 
     public List<Kamar> ambilSemuaKamar() {
@@ -115,6 +219,7 @@ public class HotelService {
             boolean cocokTipe = filterSemua || kamar.getTipeKamar().equalsIgnoreCase(filterTipe);
             boolean cocokTeks = query.isEmpty()
                     || kamar.getNomorKamar().toLowerCase(Locale.ROOT).contains(query)
+                    || kamar.getNamaKamar().toLowerCase(Locale.ROOT).contains(query)
                     || kamar.getTipeKamar().toLowerCase(Locale.ROOT).contains(query)
                     || String.join(" ", kamar.getFasilitas()).toLowerCase(Locale.ROOT).contains(query);
             if (cocokTipe && cocokTeks) {

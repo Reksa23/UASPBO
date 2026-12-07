@@ -7,7 +7,8 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Subclass Kamar bertipe Suite mewah dengan tarif 1.5x, layanan butler, dan opsi VIP Lounge.
+ * Subclass Kamar bertipe Suite mewah dengan tarif 1.5x, layanan butler,
+ * opsi VIP Lounge, dan fasilitas fleksibel.
  */
 public class KamarSuite extends Kamar {
 
@@ -24,9 +25,39 @@ public class KamarSuite extends Kamar {
             int kapasitas,
             double biayaButler,
             boolean aksesLoungeVIP) throws ValidasiInputException {
-        super(nomorKamar, lantai, hargaDasar, kapasitas);
+        this(
+                nomorKamar,
+                (nomorKamar == null || nomorKamar.isBlank()) ? "" : "Suite " + nomorKamar.trim(),
+                lantai,
+                hargaDasar,
+                kapasitas,
+                biayaButler,
+                aksesLoungeVIP,
+                fasilitasDefault());
+    }
+
+    public KamarSuite(
+            String nomorKamar,
+            String namaKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            double biayaButler,
+            boolean aksesLoungeVIP,
+            List<String> fasilitas) throws ValidasiInputException {
+        super(
+                nomorKamar,
+                namaKamar,
+                lantai,
+                hargaDasar,
+                kapasitas,
+                (fasilitas == null || fasilitas.isEmpty()) ? fasilitasDefault() : fasilitas);
         setBiayaButler(biayaButler);
         this.aksesLoungeVIP = aksesLoungeVIP;
+    }
+
+    public static List<String> fasilitasDefault() {
+        return List.of("AC", "Wi-Fi High-Speed", "Smart TV 55\"", "Jacuzzi", "Ruang Tamu Privat", "Layanan Butler");
     }
 
     @Override
@@ -43,14 +74,8 @@ public class KamarSuite extends Kamar {
 
     @Override
     public List<String> getFasilitas() {
-        List<String> fasilitas = new ArrayList<>();
-        fasilitas.add("AC");
-        fasilitas.add("Wi-Fi High-Speed");
-        fasilitas.add("Smart TV 55\"");
-        fasilitas.add("Jacuzzi");
-        fasilitas.add("Ruang Tamu Privat");
-        fasilitas.add("Layanan Butler");
-        if (aksesLoungeVIP) {
+        List<String> fasilitas = new ArrayList<>(getFasilitasDasar());
+        if (aksesLoungeVIP && fasilitas.stream().noneMatch(f -> f.equalsIgnoreCase("Akses VIP Lounge"))) {
             fasilitas.add("Akses VIP Lounge");
         }
         return Collections.unmodifiableList(fasilitas);

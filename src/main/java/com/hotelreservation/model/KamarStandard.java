@@ -7,7 +7,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Subclass Kamar bertipe Standard dengan opsi tambahan sarapan pagi.
+ * Subclass Kamar bertipe Standard dengan opsi tambahan sarapan pagi dan fasilitas fleksibel.
  */
 public class KamarStandard extends Kamar {
 
@@ -21,8 +21,36 @@ public class KamarStandard extends Kamar {
             double hargaDasar,
             int kapasitas,
             boolean termasukSarapan) throws ValidasiInputException {
-        super(nomorKamar, lantai, hargaDasar, kapasitas);
+        this(
+                nomorKamar,
+                (nomorKamar == null || nomorKamar.isBlank()) ? "" : "Standard " + nomorKamar.trim(),
+                lantai,
+                hargaDasar,
+                kapasitas,
+                termasukSarapan,
+                fasilitasDefault());
+    }
+
+    public KamarStandard(
+            String nomorKamar,
+            String namaKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            boolean termasukSarapan,
+            List<String> fasilitas) throws ValidasiInputException {
+        super(
+                nomorKamar,
+                namaKamar,
+                lantai,
+                hargaDasar,
+                kapasitas,
+                (fasilitas == null || fasilitas.isEmpty()) ? fasilitasDefault() : fasilitas);
         this.termasukSarapan = termasukSarapan;
+    }
+
+    public static List<String> fasilitasDefault() {
+        return List.of("AC", "Wi-Fi", "TV LED", "Shower Air Hangat");
     }
 
     @Override
@@ -37,12 +65,8 @@ public class KamarStandard extends Kamar {
 
     @Override
     public List<String> getFasilitas() {
-        List<String> fasilitas = new ArrayList<>();
-        fasilitas.add("AC");
-        fasilitas.add("Wi-Fi");
-        fasilitas.add("TV LED");
-        fasilitas.add("Shower Air Hangat");
-        if (termasukSarapan) {
+        List<String> fasilitas = new ArrayList<>(getFasilitasDasar());
+        if (termasukSarapan && fasilitas.stream().noneMatch(f -> f.equalsIgnoreCase("Sarapan Pagi"))) {
             fasilitas.add("Sarapan Pagi");
         }
         return Collections.unmodifiableList(fasilitas);

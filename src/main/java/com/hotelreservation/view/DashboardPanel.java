@@ -55,7 +55,7 @@ public final class DashboardPanel extends ScrollPane {
 
         Label judulGrid = new Label("Status Kamar Real-Time");
         judulGrid.getStyleClass().add("card-title");
-        Label subGrid = new Label("Pantau ketersediaan kamar Standard & Suite beserta tarif per malam secara langsung.");
+        Label subGrid = new Label("Pantau ketersediaan seluruh tipe kamar beserta tarif per malam secara langsung.");
         subGrid.getStyleClass().add("card-subtitle");
 
         Button btnKelolaKamar = UiHelper.buatTombol("Kelola Kamar  →", "btn-outline", () -> onNavigate.accept("kamar"));
@@ -79,7 +79,7 @@ public final class DashboardPanel extends ScrollPane {
         tabelReservasi.getColumns().add(UiHelper.<Reservasi>kolom("Kode", Reservasi::getKodeReservasi, 85));
         tabelReservasi.getColumns().add(UiHelper.<Reservasi>kolom("Tamu", r -> r.getTamu().getNama(), 205));
         tabelReservasi.getColumns().add(UiHelper.<Reservasi>kolom(
-                "Kamar", r -> "Kamar " + r.getKamar().getNomorKamar() + " (" + r.getKamar().getTipeKamar() + ")", 155));
+                "Kamar", r -> "Kamar " + r.getKamar().getNomorKamar() + " — " + r.getKamar().getNamaKamar(), 195));
         tabelReservasi.getColumns().add(UiHelper.<Reservasi>kolom("Check-In", r -> UiHelper.tanggal(r.getTanggalCheckIn()), 105));
         tabelReservasi.getColumns().add(UiHelper.<Reservasi>kolom("Check-Out", r -> UiHelper.tanggal(r.getTanggalCheckOut()), 105));
         tabelReservasi.getColumns().add(UiHelper.<Reservasi>kolom("Total Tagihan", r -> UiHelper.rupiah(r.hitungTotalBiaya()), 125));
@@ -168,22 +168,25 @@ public final class DashboardPanel extends ScrollPane {
     }
 
     private VBox buatTileKamar(Kamar kamar) {
-        Label lblNomor = new Label("Kamar " + kamar.getNomorKamar());
-        lblNomor.getStyleClass().add("guest-name");
+        Label lblNama = new Label(kamar.getNamaKamar());
+        lblNama.getStyleClass().add("guest-name");
 
-        String tipeStyle = "Suite".equalsIgnoreCase(kamar.getTipeKamar()) ? "badge-gold" : "badge-gray";
-        Label badgeTipe = UiHelper.badge(kamar.getTipeKamar(), tipeStyle);
+        String tipe = kamar.getTipeKamar();
+        String tipeStyle = "Suite".equalsIgnoreCase(tipe)
+                ? "badge-gold"
+                : ("Standard".equalsIgnoreCase(tipe) ? "badge-gray" : "badge-blue");
+        Label badgeTipe = UiHelper.badge(tipe, tipeStyle);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(8, lblNomor, spacer, badgeTipe);
+        HBox header = new HBox(8, lblNama, spacer, badgeTipe);
         header.setAlignment(Pos.CENTER_LEFT);
 
         Label lblHarga = new Label(UiHelper.rupiah(kamar.hitungHargaPerMalam()) + " / malam");
         lblHarga.getStyleClass().add("price-big");
         lblHarga.setStyle("-fx-font-size: 14px; -fx-text-fill: #8A6110;");
 
-        Label lblMeta = new Label("Lantai " + kamar.getLantai() + "  •  Maks " + kamar.getKapasitas() + " tamu");
+        Label lblMeta = new Label("Kamar " + kamar.getNomorKamar() + "  •  Lt." + kamar.getLantai() + "  •  Maks " + kamar.getKapasitas() + " tamu");
         lblMeta.getStyleClass().add("listing-meta");
 
         String ringkasFasilitas = kamar.getFasilitas().stream().limit(3).collect(Collectors.joining(" • "));
@@ -204,13 +207,14 @@ public final class DashboardPanel extends ScrollPane {
         int totalKamar = semuaKamar.size();
         int tersedia = service.hitungJumlahKamarTersedia();
         double okupansi = service.getHotel().hitungOkupansi();
-        long jumlahStandard = service.cariKamar("", "Standard").size();
-        long jumlahSuite = service.cariKamar("", "Suite").size();
+        String detailTipe = service.ambilDaftarTipeKamar().stream()
+                .map(t -> service.cariKamar("", t).size() + " " + t)
+                .collect(Collectors.joining("  •  "));
         int belumLunas = service.ambilReservasiBelumLunas().size();
 
         lblBannerChip.setText("★  " + tersedia + " / " + totalKamar + " Kamar Siap Huni");
         lblTotalKamar.setText(totalKamar + " Kamar");
-        lblDetailKamar.setText(jumlahStandard + " Standard  •  " + jumlahSuite + " Suite");
+        lblDetailKamar.setText(detailTipe.isEmpty() ? "Belum ada kamar" : detailTipe);
         lblKamarTersedia.setText(tersedia + " Kamar");
         lblOkupansi.setText(String.format("%.1f%%", okupansi));
         UiHelper.animasiProgress(pbOkupansi, okupansi / 100.0);
