@@ -196,7 +196,7 @@ public final class KamarPanel extends VBox {
         TextField tfLantai = new TextField();
         tfLantai.setPromptText("Contoh: 3");
         TextField tfKapasitas = new TextField();
-        tfKapasitas.setPromptText("1 - 10 orang");
+        tfKapasitas.setPromptText("Contoh: 2 / 15 orang");
         TextField tfHarga = new TextField();
         tfHarga.setPromptText("Contoh: 650000");
 
@@ -204,8 +204,9 @@ public final class KamarPanel extends VBox {
         TextField tfBiayaTambahan = new TextField("0");
         tfBiayaTambahan.setDisable(true);
 
-        CheckBox cbOpsi = new CheckBox("Termasuk sarapan pagi (+Rp75.000/malam)");
-        HBox boxOpsi = new HBox(cbOpsi);
+        CheckBox cbSarapan = new CheckBox("Termasuk Sarapan Pagi (+Rp75.000/malam)");
+        CheckBox cbVipLounge = new CheckBox("Akses ke VIP Lounge (+Rp200.000/malam)");
+        VBox boxOpsi = new VBox(7, cbSarapan, cbVipLounge);
         boxOpsi.setAlignment(Pos.CENTER_LEFT);
         boxOpsi.getStyleClass().add("modal-perk-box");
 
@@ -219,7 +220,8 @@ public final class KamarPanel extends VBox {
                 double tambahan = tfBiayaTambahan.isDisabled() || tfBiayaTambahan.getText().isBlank()
                         ? 0.0
                         : Double.parseDouble(tfBiayaTambahan.getText().trim());
-                double est = service.estimasiHargaPerMalam(tipe, harga, tambahan, cbOpsi.isSelected());
+                double est = service.estimasiHargaPerMalam(
+                        tipe, harga, tambahan, cbSarapan.isSelected(), cbVipLounge.isSelected());
                 lblEstimasiHarga.setText(est > 0 ? UiHelper.rupiah(est) : "—");
             } catch (NumberFormatException ex) {
                 lblEstimasiHarga.setText("—");
@@ -326,27 +328,18 @@ public final class KamarPanel extends VBox {
                 lblBiayaTambahan.setText("Biaya Butler (Khusus Suite)");
                 tfBiayaTambahan.setDisable(true);
                 tfBiayaTambahan.setText("0");
-                boxOpsi.setVisible(true);
-                boxOpsi.setManaged(true);
-                cbOpsi.setText("Termasuk sarapan pagi (+Rp75.000/malam)");
             } else if (suite) {
                 lblBiayaTambahan.setText("Biaya Layanan Butler (Rp)");
                 tfBiayaTambahan.setDisable(false);
                 if ("0".equals(tfBiayaTambahan.getText().trim()) || tfBiayaTambahan.getText().isBlank()) {
                     tfBiayaTambahan.setText("150000");
                 }
-                boxOpsi.setVisible(true);
-                boxOpsi.setManaged(true);
-                cbOpsi.setText("Akses VIP Lounge (+Rp200.000/malam)");
             } else {
                 lblBiayaTambahan.setText("Biaya Tambahan / Layanan (Rp)");
                 tfBiayaTambahan.setDisable(false);
                 if (tfBiayaTambahan.getText().isBlank()) {
                     tfBiayaTambahan.setText("0");
                 }
-                boxOpsi.setVisible(false);
-                boxOpsi.setManaged(false);
-                cbOpsi.setSelected(false);
             }
 
             if (!dieditManual[0]) {
@@ -361,7 +354,8 @@ public final class KamarPanel extends VBox {
         cbTipe.getEditor().textProperty().addListener((obs, lama, baru) -> sesuaikanTipe.run());
         tfHarga.textProperty().addListener((obs, lama, baru) -> perbaruiEstimasi.run());
         tfBiayaTambahan.textProperty().addListener((obs, lama, baru) -> perbaruiEstimasi.run());
-        cbOpsi.setOnAction(e -> perbaruiEstimasi.run());
+        cbSarapan.setOnAction(e -> perbaruiEstimasi.run());
+        cbVipLounge.setOnAction(e -> perbaruiEstimasi.run());
         sesuaikanTipe.run();
 
         Button btnResetFas = UiHelper.buatTombol("Reset", "btn-chip-reset", () -> {
@@ -449,7 +443,8 @@ public final class KamarPanel extends VBox {
                         harga,
                         kapasitas,
                         biayaTambahan,
-                        cbOpsi.isSelected(),
+                        cbSarapan.isSelected(),
+                        cbVipLounge.isSelected(),
                         fasilitasDipilih);
                 UiHelper.tutupModal();
                 refresh();

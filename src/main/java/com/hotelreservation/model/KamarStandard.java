@@ -2,18 +2,15 @@ package com.hotelreservation.model;
 
 import com.hotelreservation.exception.ValidasiInputException;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
- * Subclass Kamar bertipe Standard dengan opsi tambahan sarapan pagi dan fasilitas fleksibel.
+ * Subclass Kamar bertipe Standard dengan opsi tambahan sarapan pagi,
+ * akses VIP Lounge, serta daftar fasilitas fleksibel.
  */
 public class KamarStandard extends Kamar {
 
-    public static final double BIAYA_SARAPAN = 75_000.0;
-
-    private boolean termasukSarapan;
+    public static final double BIAYA_SARAPAN = Kamar.BIAYA_SARAPAN;
 
     public KamarStandard(
             String nomorKamar,
@@ -28,6 +25,7 @@ public class KamarStandard extends Kamar {
                 hargaDasar,
                 kapasitas,
                 termasukSarapan,
+                false,
                 fasilitasDefault());
     }
 
@@ -39,14 +37,27 @@ public class KamarStandard extends Kamar {
             int kapasitas,
             boolean termasukSarapan,
             List<String> fasilitas) throws ValidasiInputException {
+        this(nomorKamar, namaKamar, lantai, hargaDasar, kapasitas, termasukSarapan, false, fasilitas);
+    }
+
+    public KamarStandard(
+            String nomorKamar,
+            String namaKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            boolean termasukSarapan,
+            boolean aksesLoungeVIP,
+            List<String> fasilitas) throws ValidasiInputException {
         super(
                 nomorKamar,
                 namaKamar,
                 lantai,
                 hargaDasar,
                 kapasitas,
+                termasukSarapan,
+                aksesLoungeVIP,
                 (fasilitas == null || fasilitas.isEmpty()) ? fasilitasDefault() : fasilitas);
-        this.termasukSarapan = termasukSarapan;
     }
 
     public static List<String> fasilitasDefault() {
@@ -55,7 +66,7 @@ public class KamarStandard extends Kamar {
 
     @Override
     public double hitungHargaPerMalam() {
-        return getHargaDasar() + (termasukSarapan ? BIAYA_SARAPAN : 0.0);
+        return getHargaDasar() + hitungBiayaOpsiTambahan();
     }
 
     @Override
@@ -65,18 +76,6 @@ public class KamarStandard extends Kamar {
 
     @Override
     public List<String> getFasilitas() {
-        List<String> fasilitas = new ArrayList<>(getFasilitasDasar());
-        if (termasukSarapan && fasilitas.stream().noneMatch(f -> f.equalsIgnoreCase("Sarapan Pagi"))) {
-            fasilitas.add("Sarapan Pagi");
-        }
-        return Collections.unmodifiableList(fasilitas);
-    }
-
-    public boolean isTermasukSarapan() {
-        return termasukSarapan;
-    }
-
-    public void setTermasukSarapan(boolean termasukSarapan) {
-        this.termasukSarapan = termasukSarapan;
+        return gabungkanFasilitasOpsi();
     }
 }

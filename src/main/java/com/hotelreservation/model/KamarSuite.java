@@ -2,21 +2,18 @@ package com.hotelreservation.model;
 
 import com.hotelreservation.exception.ValidasiInputException;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
 /**
  * Subclass Kamar bertipe Suite mewah dengan tarif 1.5x, layanan butler,
- * opsi VIP Lounge, dan fasilitas fleksibel.
+ * opsi sarapan pagi, akses VIP Lounge, dan fasilitas fleksibel.
  */
 public class KamarSuite extends Kamar {
 
     public static final double FAKTOR_SUITE = 1.50;
-    public static final double BIAYA_VIP_LOUNGE = 200_000.0;
+    public static final double BIAYA_VIP_LOUNGE = Kamar.BIAYA_VIP_LOUNGE;
 
     private double biayaButler;
-    private boolean aksesLoungeVIP;
 
     public KamarSuite(
             String nomorKamar,
@@ -32,6 +29,7 @@ public class KamarSuite extends Kamar {
                 hargaDasar,
                 kapasitas,
                 biayaButler,
+                false,
                 aksesLoungeVIP,
                 fasilitasDefault());
     }
@@ -45,15 +43,29 @@ public class KamarSuite extends Kamar {
             double biayaButler,
             boolean aksesLoungeVIP,
             List<String> fasilitas) throws ValidasiInputException {
+        this(nomorKamar, namaKamar, lantai, hargaDasar, kapasitas, biayaButler, false, aksesLoungeVIP, fasilitas);
+    }
+
+    public KamarSuite(
+            String nomorKamar,
+            String namaKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            double biayaButler,
+            boolean termasukSarapan,
+            boolean aksesLoungeVIP,
+            List<String> fasilitas) throws ValidasiInputException {
         super(
                 nomorKamar,
                 namaKamar,
                 lantai,
                 hargaDasar,
                 kapasitas,
+                termasukSarapan,
+                aksesLoungeVIP,
                 (fasilitas == null || fasilitas.isEmpty()) ? fasilitasDefault() : fasilitas);
         setBiayaButler(biayaButler);
-        this.aksesLoungeVIP = aksesLoungeVIP;
     }
 
     public static List<String> fasilitasDefault() {
@@ -64,7 +76,7 @@ public class KamarSuite extends Kamar {
     public double hitungHargaPerMalam() {
         return (getHargaDasar() * FAKTOR_SUITE)
                 + biayaButler
-                + (aksesLoungeVIP ? BIAYA_VIP_LOUNGE : 0.0);
+                + hitungBiayaOpsiTambahan();
     }
 
     @Override
@@ -74,11 +86,7 @@ public class KamarSuite extends Kamar {
 
     @Override
     public List<String> getFasilitas() {
-        List<String> fasilitas = new ArrayList<>(getFasilitasDasar());
-        if (aksesLoungeVIP && fasilitas.stream().noneMatch(f -> f.equalsIgnoreCase("Akses VIP Lounge"))) {
-            fasilitas.add("Akses VIP Lounge");
-        }
-        return Collections.unmodifiableList(fasilitas);
+        return gabungkanFasilitasOpsi();
     }
 
     public double getBiayaButler() {
@@ -90,13 +98,5 @@ public class KamarSuite extends Kamar {
             throw new ValidasiInputException("Biaya layanan butler tidak boleh negatif.");
         }
         this.biayaButler = biayaButler;
-    }
-
-    public boolean isAksesLoungeVIP() {
-        return aksesLoungeVIP;
-    }
-
-    public void setAksesLoungeVIP(boolean aksesLoungeVIP) {
-        this.aksesLoungeVIP = aksesLoungeVIP;
     }
 }

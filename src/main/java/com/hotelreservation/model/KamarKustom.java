@@ -6,7 +6,8 @@ import java.util.List;
 
 /**
  * Subclass Kamar fleksibel untuk tipe kamar kustom (seperti Deluxe, Executive,
- * Family, Penthouse, atau kategori baru lainnya) dengan daftar fasilitas dinamis.
+ * Family, Penthouse, atau kategori baru lainnya) dengan daftar fasilitas dinamis
+ * serta opsi tambahan sarapan pagi dan akses VIP Lounge.
  */
 public class KamarKustom extends Kamar {
 
@@ -22,12 +23,28 @@ public class KamarKustom extends Kamar {
             int kapasitas,
             double biayaTambahan,
             List<String> fasilitas) throws ValidasiInputException {
+        this(nomorKamar, namaKamar, tipeKamar, lantai, hargaDasar, kapasitas, biayaTambahan, false, false, fasilitas);
+    }
+
+    public KamarKustom(
+            String nomorKamar,
+            String namaKamar,
+            String tipeKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            double biayaTambahan,
+            boolean termasukSarapan,
+            boolean aksesLoungeVIP,
+            List<String> fasilitas) throws ValidasiInputException {
         super(
                 nomorKamar,
                 namaKamar,
                 lantai,
                 hargaDasar,
                 kapasitas,
+                termasukSarapan,
+                aksesLoungeVIP,
                 (fasilitas == null || fasilitas.isEmpty()) ? fasilitasDefault() : fasilitas);
         setTipeKamar(tipeKamar);
         setBiayaTambahan(biayaTambahan);
@@ -39,7 +56,7 @@ public class KamarKustom extends Kamar {
 
     @Override
     public double hitungHargaPerMalam() {
-        return getHargaDasar() + biayaTambahan;
+        return getHargaDasar() + biayaTambahan + hitungBiayaOpsiTambahan();
     }
 
     @Override
@@ -49,7 +66,7 @@ public class KamarKustom extends Kamar {
 
     @Override
     public List<String> getFasilitas() {
-        return getFasilitasDasar();
+        return gabungkanFasilitasOpsi();
     }
 
     public final void setTipeKamar(String tipeKamar) throws ValidasiInputException {

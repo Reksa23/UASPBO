@@ -18,11 +18,16 @@ import java.util.Set;
  */
 public abstract class Kamar {
 
+    public static final double BIAYA_SARAPAN = 75_000.0;
+    public static final double BIAYA_VIP_LOUNGE = 200_000.0;
+
     private String nomorKamar;
     private String namaKamar;
     private int lantai;
     private double hargaDasar;
     private int kapasitas;
+    private boolean termasukSarapan;
+    private boolean aksesLoungeVIP;
     private final List<String> daftarFasilitas = new ArrayList<>();
     private StatusKamar status;
 
@@ -43,11 +48,25 @@ public abstract class Kamar {
             double hargaDasar,
             int kapasitas,
             List<String> fasilitas) throws ValidasiInputException {
+        this(nomorKamar, namaKamar, lantai, hargaDasar, kapasitas, false, false, fasilitas);
+    }
+
+    protected Kamar(
+            String nomorKamar,
+            String namaKamar,
+            int lantai,
+            double hargaDasar,
+            int kapasitas,
+            boolean termasukSarapan,
+            boolean aksesLoungeVIP,
+            List<String> fasilitas) throws ValidasiInputException {
         setNomorKamar(nomorKamar);
         setNamaKamar(namaKamar);
         setLantai(lantai);
         setHargaDasar(hargaDasar);
         setKapasitas(kapasitas);
+        setTermasukSarapan(termasukSarapan);
+        setAksesLoungeVIP(aksesLoungeVIP);
         setDaftarFasilitas(fasilitas);
         this.status = StatusKamar.TERSEDIA;
     }
@@ -114,6 +133,38 @@ public abstract class Kamar {
         return Collections.unmodifiableList(daftarFasilitas);
     }
 
+    protected List<String> gabungkanFasilitasOpsi() {
+        List<String> fasilitas = new ArrayList<>(daftarFasilitas);
+        if (termasukSarapan && fasilitas.stream().noneMatch(f -> f.equalsIgnoreCase("Sarapan Pagi"))) {
+            fasilitas.add("Sarapan Pagi");
+        }
+        if (aksesLoungeVIP && fasilitas.stream().noneMatch(f -> f.equalsIgnoreCase("Akses VIP Lounge"))) {
+            fasilitas.add("Akses VIP Lounge");
+        }
+        return Collections.unmodifiableList(fasilitas);
+    }
+
+    protected double hitungBiayaOpsiTambahan() {
+        return (termasukSarapan ? BIAYA_SARAPAN : 0.0)
+                + (aksesLoungeVIP ? BIAYA_VIP_LOUNGE : 0.0);
+    }
+
+    public boolean isTermasukSarapan() {
+        return termasukSarapan;
+    }
+
+    public final void setTermasukSarapan(boolean termasukSarapan) {
+        this.termasukSarapan = termasukSarapan;
+    }
+
+    public boolean isAksesLoungeVIP() {
+        return aksesLoungeVIP;
+    }
+
+    public final void setAksesLoungeVIP(boolean aksesLoungeVIP) {
+        this.aksesLoungeVIP = aksesLoungeVIP;
+    }
+
     public final void setDaftarFasilitas(List<String> fasilitas) throws ValidasiInputException {
         Set<String> seenLower = new LinkedHashSet<>();
         List<String> bersih = new ArrayList<>();
@@ -161,8 +212,8 @@ public abstract class Kamar {
     }
 
     public final void setKapasitas(int kapasitas) throws ValidasiInputException {
-        if (kapasitas <= 0 || kapasitas > 10) {
-            throw new ValidasiInputException("Kapasitas kamar harus antara 1 sampai 10 orang.");
+        if (kapasitas <= 0) {
+            throw new ValidasiInputException("Kapasitas kamar harus lebih besar dari 0.");
         }
         this.kapasitas = kapasitas;
     }
