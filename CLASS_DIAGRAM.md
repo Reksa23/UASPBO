@@ -1,7 +1,7 @@
 # Class Diagram — Sistem Reservasi Hotel (Grand Nusantara Hotel)
 
 > **Mata Kuliah:** Pemrograman Berorientasi Objek (INF124308) — UAS Semester Ganjil TA. 2026/2027  
-> **Cakupan:** Sinkron 100% dengan seluruh **29 file Java** final pada proyek (`model`, `exception`, `repository`, `service`, `view`, `HotelApp`, `Launcher`).  
+> **Cakupan:** Sinkron 100% dengan seluruh **30 file Java** final pada proyek (`model`, `exception`, `repository`, `service`, `view`, `HotelApp`, `Launcher`).  
 > **Cara Render:**
 > - **Mermaid:** Buka file ini di GitHub, Notion, Mermaid Live Editor (`mermaid.live`), atau VS Code Markdown Preview (dengan ekstensi Mermaid).
 > - **PlantUML:** Salin blok PlantUML ke `planttext.com` atau ekstensi PlantUML di VS Code / IntelliJ untuk ekspor PNG/SVG resolusi tinggi ke laporan.
@@ -263,13 +263,19 @@ classDiagram
         +lakukanCheckOut(kodeReservasi: String) void
         +batalkanReservasi(kodeReservasi: String) void
         +cariReservasiByStatus(status: StatusReservasi) List~Reservasi~
+        +cariReservasi(kataKunci: String, status: StatusReservasi) List~Reservasi~
         +ambilReservasiBelumLunas() List~Reservasi~
         +hitungEstimasiTotalBayar(kode: String, metode: MetodePembayaran) double
         +prosesPembayaran(kode: String, metode: MetodePembayaran, nominal: double) Pembayaran
         +ambilRiwayatPembayaran() List~Pembayaran~
+        +eksporKwitansiPdf(kodeReservasi: String, targetFile: Path) Path
         +hitungJumlahKamarTersedia() int
         +hitungJumlahReservasiAktif() long
         +hitungTotalPendapatan() double
+    }
+
+    class KwitansiPdfExporter {
+        +eksporPdf(hotel: Hotel, reservasi: Reservasi, pembayaran: Pembayaran, targetFile: Path) Path
     }
 
     class Launcher {
@@ -333,6 +339,7 @@ classDiagram
 
     HotelRepository <|.. InMemoryHotelRepository
     HotelService --> HotelRepository : DIP
+    HotelService ..> KwitansiPdfExporter : PDF 1.4
     HotelService ..> ValidasiInputException : throws
     HotelService ..> KamarTidakTersediaException : throws
     HotelService ..> PembayaranGagalException : throws
@@ -600,13 +607,19 @@ package "com.hotelreservation.service" {
         + lakukanCheckOut(kodeReservasi: String): void
         + batalkanReservasi(kodeReservasi: String): void
         + cariReservasiByStatus(status: StatusReservasi): List<Reservasi>
+        + cariReservasi(kataKunci: String, status: StatusReservasi): List<Reservasi>
         + ambilReservasiBelumLunas(): List<Reservasi>
         + hitungEstimasiTotalBayar(kode: String, metode: MetodePembayaran): double
         + prosesPembayaran(kode: String, metode: MetodePembayaran, nominal: double): Pembayaran
         + ambilRiwayatPembayaran(): List<Pembayaran>
+        + eksporKwitansiPdf(kodeReservasi: String, targetFile: Path): Path
         + hitungJumlahKamarTersedia(): int
         + hitungJumlahReservasiAktif(): long
         + hitungTotalPendapatan(): double
+    }
+
+    class KwitansiPdfExporter {
+        + {static} eksporPdf(hotel: Hotel, reservasi: Reservasi, pembayaran: Pembayaran, targetFile: Path): Path
     }
 }
 
@@ -685,6 +698,7 @@ Pembayaran --> MetodePembayaran
 HotelRepository <|.. InMemoryHotelRepository
 HotelService --> Hotel
 HotelService --> HotelRepository
+HotelService ..> KwitansiPdfExporter : PDF 1.4
 HotelService ..> ValidasiInputException : throws
 HotelService ..> KamarTidakTersediaException : throws
 HotelService ..> PembayaranGagalException : throws

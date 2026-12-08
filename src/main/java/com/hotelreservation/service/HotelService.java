@@ -17,6 +17,8 @@ import com.hotelreservation.model.Tamu;
 import com.hotelreservation.model.TipeMember;
 import com.hotelreservation.repository.HotelRepository;
 
+import java.io.IOException;
+import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -402,12 +404,25 @@ public class HotelService {
     }
 
     public List<Reservasi> cariReservasiByStatus(StatusReservasi status) {
-        if (status == null) {
-            return ambilSemuaReservasi();
-        }
+        return cariReservasi("", status);
+    }
+
+    public List<Reservasi> cariReservasi(String kataKunci, StatusReservasi status) {
+        String query = (kataKunci == null) ? "" : kataKunci.trim().toLowerCase(Locale.ROOT);
         List<Reservasi> hasil = new ArrayList<>();
         for (Reservasi reservasi : repository.ambilSemuaReservasi()) {
-            if (reservasi.getStatus() == status) {
+            boolean cocokStatus = (status == null || reservasi.getStatus() == status);
+            boolean cocokTeks = query.isEmpty()
+                    || reservasi.getKodeReservasi().toLowerCase(Locale.ROOT).contains(query)
+                    || reservasi.getTamu().getNama().toLowerCase(Locale.ROOT).contains(query)
+                    || reservasi.getTamu().getIdTamu().toLowerCase(Locale.ROOT).contains(query)
+                    || reservasi.getKamar().getNomorKamar().toLowerCase(Locale.ROOT).contains(query)
+                    || reservasi.getKamar().getNamaKamar().toLowerCase(Locale.ROOT).contains(query)
+                    || reservasi.getKamar().getTipeKamar().toLowerCase(Locale.ROOT).contains(query)
+                    || reservasi.getStatus().getLabel().toLowerCase(Locale.ROOT).contains(query)
+                    || reservasi.getTanggalCheckIn().toString().contains(query)
+                    || reservasi.getTanggalCheckOut().toString().contains(query);
+            if (cocokStatus && cocokTeks) {
                 hasil.add(reservasi);
             }
         }
@@ -464,6 +479,20 @@ public class HotelService {
             }
         }
         return hasil;
+    }
+
+    public Path eksporKwitansiPdf(String kodeReservasi, Path targetFile)
+            throws ValidasiInputException, IOException {
+        if (targetFile == null) {
+            throw new ValidasiInputException("Lokasi file PDF tujuan wajib dipilih.");
+        }
+        Reservasi reservasi = cariReservasi(kodeReservasi);
+        Pembayaran pembayaran = reservasi.getPembayaran();
+        if (pembayaran == null || !pembayaran.isLunas()) {
+            throw new ValidasiInputException(
+                    "Reservasi " + reservasi.getKodeReservasi() + " belum memiliki pembayaran lunas.");
+        }
+        return KwitansiPdfExporter.eksporPdf(hotel, reservasi, pembayaran, targetFile);
     }
 
     public int hitungJumlahKamarTersedia() {

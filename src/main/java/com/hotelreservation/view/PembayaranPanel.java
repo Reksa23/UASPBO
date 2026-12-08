@@ -2,13 +2,17 @@ package com.hotelreservation.view;
 
 import com.hotelreservation.exception.PembayaranGagalException;
 import com.hotelreservation.exception.ValidasiInputException;
+import com.hotelreservation.model.Hotel;
 import com.hotelreservation.model.MetodePembayaran;
 import com.hotelreservation.model.Pembayaran;
 import com.hotelreservation.model.Reservasi;
 import com.hotelreservation.service.HotelService;
 
 import javafx.collections.FXCollections;
+import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.print.PageLayout;
+import javafx.print.PrinterJob;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -24,8 +28,15 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.transform.Scale;
+import javafx.stage.FileChooser;
 
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 /**
  * Layar 5 (Pembayaran): checkout pelunasan di kiri dan Visual Boutique Invoice Card
@@ -33,7 +44,9 @@ import java.time.format.DateTimeFormatter;
  */
 public final class PembayaranPanel extends HBox {
 
-    private static final DateTimeFormatter FMT_WAKTU = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm");
+    private static final Locale ID_LOCALE = Locale.forLanguageTag("id-ID");
+    private static final DateTimeFormatter FMT_WAKTU = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm", ID_LOCALE);
+    private static final DateTimeFormatter FMT_TANGGAL = DateTimeFormatter.ofPattern("dd MMM yyyy", ID_LOCALE);
 
     private final HotelService service;
     private final Runnable onDataChanged;
@@ -155,11 +168,10 @@ public final class PembayaranPanel extends HBox {
         sub.getStyleClass().add("card-subtitle");
 
         lblInvStamp.getStyleClass().add("invoice-stamp");
-        Button btnSalin = UiHelper.buatTombol("Salin Teks", "btn-outline", this::aksiSalinKwitansi);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox header = new HBox(10, new VBox(2, titleRow, sub), spacer, lblInvStamp, btnSalin);
+        HBox header = new HBox(10, new VBox(2, titleRow, sub), spacer, lblInvStamp);
         header.setAlignment(Pos.CENTER_LEFT);
 
         GridPane grid = new GridPane();
@@ -189,7 +201,16 @@ public final class PembayaranPanel extends HBox {
         totalBox.setAlignment(Pos.CENTER_LEFT);
         totalBox.getStyleClass().add("invoice-total-box");
 
-        VBox ticket = new VBox(14, header, new Separator(), grid, totalBox);
+        Button btnSalin = UiHelper.buatTombol("Salin Teks", "btn-outline-sm", this::aksiSalinKwitansi);
+        Button btnCetak = UiHelper.buatTombol("Cetak Kuitansi", "btn-outline-sm", IconFactory.PRINTER, this::aksiCetakKwitansi);
+        Button btnUnduhPdf = UiHelper.buatTombol("Unduh PDF", "btn-gold", IconFactory.DOWNLOAD, this::aksiUnduhPdf);
+
+        Region spAksi = new Region();
+        HBox.setHgrow(spAksi, Priority.ALWAYS);
+        HBox aksiInvoice = new HBox(8, btnSalin, btnCetak, spAksi, btnUnduhPdf);
+        aksiInvoice.setAlignment(Pos.CENTER_LEFT);
+
+        VBox ticket = new VBox(12, header, new Separator(), grid, totalBox, aksiInvoice);
         ticket.getStyleClass().add("invoice-ticket");
         return ticket;
     }
@@ -320,6 +341,143 @@ public final class PembayaranPanel extends HBox {
         content.putString(kwitansiAktif.cetakKwitansi());
         Clipboard.getSystemClipboard().setContent(content);
         UiHelper.info("Teks kwitansi " + kwitansiAktif.getIdPembayaran() + " berhasil disalin ke clipboard.");
+    }
+
+    private void aksiUnduhPdf() {
+        if (kwitansiAktif == null) {
+            UiHelper.peringatan("Belum ada kwitansi yang dipilih untuk diunduh.");
+            return;
+        }
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Simpan Kuitansi Pembayaran (PDF)");
+        chooser.setInitialFileName("Kwitansi-" + kwitansiAktif.getIdPembayaran() + "-" + kwitansiAktif.getKodeReservasi() + ".pdf");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Dokumen PDF (*.pdf)", "*.pdf"));
+
+        Path downloads = Path.of(System.getProperty("user.home"), "Downloads");
+        Path dirAwal = Files.isDirectory(downloads) ? downloads : Path.of(System.getProperty("user.home"));
+        chooser.setInitialDirectory(dirAwal.toFile());
+
+        File file = chooser.showSaveDialog(getScene() != null ? getScene().getWindow() : null);
+        if (file == null) {
+            return;
+        }
+
+        Path tujuan = file.toPath();
+        if (!tujuan.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
+            tujuan = Path.of(tujuan + ".pdf");
+        }
+
+        try {
+            service.eksporKwitansiPdf(kwitansiAktif.getKodeReservasi(), tujuan);
+            UiHelper.info("Kuitansi PDF berhasil disimpan: " + tujuan.getFileName());
+        } catch (ValidasiInputException e) {
+            UiHelper.peringatan(e.getMessage());
+        } catch (IOException e) {
+            UiHelper.error("Gagal menyimpan PDF: " + e.getMessage());
+        }
+    }
+
+    private void aksiCetakKwitansi() {
+        if (kwitansiAktif == null) {
+            UiHelper.peringatan("Belum ada kwitansi yang dipilih untuk dicetak.");
+            return;
+        }
+        PrinterJob job = PrinterJob.createPrinterJob();
+        if (job == null) {
+            UiHelper.peringatan("Printer tidak ditemukan pada perangkat ini. Gunakan tombol Unduh PDF untuk menyimpan kuitansi.");
+            return;
+        }
+        boolean disetujui = job.showPrintDialog(getScene() != null ? getScene().getWindow() : null);
+        if (!disetujui) {
+            return;
+        }
+
+        Reservasi reservasi = null;
+        try {
+            reservasi = service.cariReservasi(kwitansiAktif.getKodeReservasi());
+        } catch (ValidasiInputException ignored) {
+            // Tetap cetak data pembayaran walaupun detail reservasi tidak ditemukan
+        }
+
+        VBox nodeCetak = buatNodeCetak(reservasi, kwitansiAktif);
+        nodeCetak.applyCss();
+        nodeCetak.autosize();
+        nodeCetak.layout();
+
+        PageLayout layout = job.getJobSettings().getPageLayout();
+        double lebarCetak = layout.getPrintableWidth();
+        if (nodeCetak.getBoundsInParent().getWidth() > lebarCetak && lebarCetak > 0) {
+            double skala = lebarCetak / nodeCetak.getBoundsInParent().getWidth();
+            nodeCetak.getTransforms().add(new Scale(skala, skala));
+        }
+
+        boolean ok = job.printPage(nodeCetak);
+        if (ok) {
+            job.endJob();
+            UiHelper.info("Kuitansi " + kwitansiAktif.getIdPembayaran() + " berhasil dikirim ke printer.");
+        } else {
+            UiHelper.error("Gagal mencetak kuitansi.");
+        }
+    }
+
+    private VBox buatNodeCetak(Reservasi reservasi, Pembayaran p) {
+        Hotel hotel = service.getHotel();
+        Label judul = new Label(hotel.getNamaHotel().toUpperCase(ID_LOCALE));
+        judul.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #111827;");
+        Label alamat = new Label(hotel.getAlamat());
+        alamat.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #6B7280;");
+        Label sub = new Label("KWITANSI PEMBAYARAN RESMI");
+        sub.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #8A6110;");
+
+        GridPane info = new GridPane();
+        info.setHgap(18);
+        info.setVgap(6);
+        info.addRow(0, labelCetak("ID Pembayaran"), nilaiCetak(p.getIdPembayaran()),
+                labelCetak("Kode Reservasi"), nilaiCetak(p.getKodeReservasi()));
+        info.addRow(1, labelCetak("Tanggal Bayar"), nilaiCetak(p.getTanggalBayar().format(FMT_WAKTU)),
+                labelCetak("Metode"), nilaiCetak(p.getMetode().getLabel()));
+
+        if (reservasi != null) {
+            info.addRow(2, labelCetak("Nama Tamu"), nilaiCetak(reservasi.getTamu().getNama()),
+                    labelCetak("Keanggotaan"), nilaiCetak(reservasi.getTamu().getTipeMember().getLabelBadge()));
+            info.addRow(3, labelCetak("Kamar"),
+                    nilaiCetak("Kamar " + reservasi.getKamar().getNomorKamar() + " - " + reservasi.getKamar().getNamaKamar()),
+                    labelCetak("Jadwal"),
+                    nilaiCetak(reservasi.getTanggalCheckIn().format(FMT_TANGGAL)
+                            + " s.d. " + reservasi.getTanggalCheckOut().format(FMT_TANGGAL)));
+        }
+
+        GridPane rincian = new GridPane();
+        rincian.setHgap(16);
+        rincian.setVgap(5);
+        int rowIdx = 0;
+        rincian.addRow(rowIdx++, labelCetak("Tagihan Kamar"), nilaiCetak(UiHelper.rupiah(p.getTotalTagihan())));
+        rincian.addRow(rowIdx++, labelCetak("Biaya Admin"), nilaiCetak(UiHelper.rupiah(p.getBiayaAdmin())));
+        rincian.addRow(rowIdx++, labelCetak("TOTAL DIBAYAR"), nilaiCetak(UiHelper.rupiah(p.hitungTotalDibayar())));
+        rincian.addRow(rowIdx++, labelCetak("Nominal Dibayar"), nilaiCetak(UiHelper.rupiah(p.getNominalBayar())));
+        rincian.addRow(rowIdx, labelCetak("Kembalian"), nilaiCetak(UiHelper.rupiah(p.hitungKembalian())));
+
+        Label footer = new Label("Status: " + (p.isLunas() ? "LUNAS" : "BELUM LUNAS")
+                + "  •  Terima kasih telah menginap di " + hotel.getNamaHotel() + ".");
+        footer.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #374151;");
+
+        VBox card = new VBox(12, new VBox(2, judul, alamat, sub), new Separator(), info, new Separator(), rincian, new Separator(), footer);
+        card.setPrefWidth(520);
+        card.setPadding(new Insets(24));
+        card.setStyle("-fx-background-color: #FFFFFF; -fx-border-color: #D1D5DB; -fx-border-width: 1;");
+        return card;
+    }
+
+    private Label labelCetak(String teks) {
+        Label lbl = new Label(teks);
+        lbl.setStyle("-fx-font-size: 11px; -fx-text-fill: #6B7280;");
+        return lbl;
+    }
+
+    private Label nilaiCetak(String teks) {
+        Label lbl = new Label(teks);
+        lbl.setStyle("-fx-font-size: 11px; -fx-font-weight: bold; -fx-text-fill: #111827;");
+        return lbl;
     }
 
     public void refresh() {

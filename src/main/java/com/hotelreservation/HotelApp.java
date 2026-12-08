@@ -22,6 +22,8 @@ import javafx.scene.Scene;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Pane;
@@ -44,6 +46,7 @@ import java.util.Locale;
 public class HotelApp extends Application {
 
     private HotelService service;
+    private Stage primaryStage;
     private StackPane pageHost;
     private VBox headerTitleBox;
     private Label lblHeaderJudul;
@@ -51,6 +54,7 @@ public class HotelApp extends Application {
     private Label lblWidgetOkupansi;
     private Label lblWidgetNote;
     private ProgressBar pbSidebarOkupansi;
+    private Button btnFullscreen;
 
     private DashboardPanel dashboardPanel;
     private KamarPanel kamarPanel;
@@ -63,6 +67,7 @@ public class HotelApp extends Application {
 
     @Override
     public void start(Stage stage) throws Exception {
+        this.primaryStage = stage;
         Application.setUserAgentStylesheet(new CupertinoLight().getUserAgentStylesheet());
 
         Hotel hotel = new Hotel("Grand Nusantara Hotel", "Jl. Jenderal Sudirman No. 88, Jakarta");
@@ -117,8 +122,16 @@ public class HotelApp extends Application {
         Scene scene = new Scene(rootStack, 1260, 790);
         scene.getStylesheets().add(
                 UiHelper.class.getResource("/com/hotelreservation/css/style.css").toExternalForm());
+        scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
+            if (e.getCode() == KeyCode.F11) {
+                toggleFullscreen();
+                e.consume();
+            }
+        });
 
         stage.setTitle(hotel.getNamaHotel() + " — Sistem Reservasi Hotel");
+        stage.setFullScreenExitHint("Tekan ESC atau F11 untuk keluar dari mode layar penuh");
+        stage.fullScreenProperty().addListener((obs, lama, aktif) -> perbaruiTombolFullscreen(aktif));
         stage.setMinWidth(1060);
         stage.setMinHeight(700);
         stage.setScene(scene);
@@ -198,13 +211,15 @@ public class HotelApp extends Application {
         Label lblTanggal = new Label(LocalDate.now().format(fmt));
         lblTanggal.getStyleClass().add("date-chip");
 
+        this.btnFullscreen = UiHelper.buatTombol("Layar Penuh", "btn-outline", IconFactory.MAXIMIZE,
+                this::toggleFullscreen);
         Button btnRefresh = UiHelper.buatTombol("Segarkan", "btn-outline", IconFactory.REFRESH,
                 () -> tampilkanHalaman(halamanAktif));
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox header = new HBox(12, headerTitleBox, spacer, lblTanggal, btnRefresh);
+        HBox header = new HBox(10, headerTitleBox, spacer, lblTanggal, btnFullscreen, btnRefresh);
         header.setAlignment(Pos.CENTER_LEFT);
         header.getStyleClass().add("top-bar");
         return header;
@@ -262,6 +277,20 @@ public class HotelApp extends Application {
                 btn.getStyleClass().add("nav-pill-active");
             }
         }
+    }
+
+    public void toggleFullscreen() {
+        if (primaryStage != null) {
+            primaryStage.setFullScreen(!primaryStage.isFullScreen());
+        }
+    }
+
+    private void perbaruiTombolFullscreen(boolean aktif) {
+        if (btnFullscreen == null) {
+            return;
+        }
+        btnFullscreen.setText(aktif ? "Keluar Layar Penuh" : "Layar Penuh");
+        btnFullscreen.setGraphic(IconFactory.buat(aktif ? IconFactory.MINIMIZE : IconFactory.MAXIMIZE, 14));
     }
 
     private void perbaruiWidgetSidebar() {

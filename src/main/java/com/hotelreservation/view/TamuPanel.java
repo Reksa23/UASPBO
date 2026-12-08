@@ -21,11 +21,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
  * Layar 3 (Direktori Tamu): tabel full-height dengan avatar inisial tamu,
- * pill filter keanggotaan, tombol upgrade VIP, dan modal registrasi tamu baru.
+ * pill filter keanggotaan, pengaturan status keanggotaan penuh (Reguler / Member / VIP),
+ * dan modal registrasi tamu baru.
  */
 public final class TamuPanel extends VBox {
 
@@ -71,14 +73,14 @@ public final class TamuPanel extends VBox {
         tfCari.setPrefWidth(240);
         tfCari.textProperty().addListener((obs, lama, baru) -> muatTabel());
 
-        Button btnVip = UiHelper.buatTombol("Upgrade VIP", "btn-gold", IconFactory.CROWN, this::aksiUpgradeVip);
+        Button btnKeanggotaan = UiHelper.buatTombol("Atur Keanggotaan", "btn-gold", IconFactory.CROWN, this::aksiAturKeanggotaan);
         Button btnHapus = UiHelper.buatTombol("Hapus", "btn-danger-soft", this::aksiHapusTamu);
         Button btnDaftar = UiHelper.buatTombol("Registrasi Tamu", "btn-accent", IconFactory.PLUS, this::bukaModalDaftarTamu);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
-        HBox bar = new HBox(10, filterGroup, tfCari, spacer, btnVip, btnHapus, btnDaftar);
+        HBox bar = new HBox(10, filterGroup, tfCari, spacer, btnKeanggotaan, btnHapus, btnDaftar);
         bar.setAlignment(Pos.CENTER_LEFT);
         bar.getStyleClass().add("bento-card");
         bar.setStyle("-fx-padding: 12 16 12 16;");
@@ -201,24 +203,104 @@ public final class TamuPanel extends VBox {
                 460);
     }
 
-    private void aksiUpgradeVip() {
+    private void aksiAturKeanggotaan() {
         Tamu terpilih = tabelTamu.getSelectionModel().getSelectedItem();
         if (terpilih == null) {
-            UiHelper.peringatan("Pilih baris tamu yang ingin di-upgrade ke VIP terlebih dahulu.");
+            UiHelper.peringatan("Pilih baris tamu yang ingin diatur keanggotaannya terlebih dahulu.");
             return;
         }
-        if (terpilih.getTipeMember() == TipeMember.VIP) {
-            UiHelper.info(terpilih.getNama() + " sudah berstatus VIP (diskon 20%).");
-            return;
+
+        HBox avatar = UiHelper.buatAvatar(terpilih.getNama(), terpilih.getTipeMember());
+        Label lblNama = new Label(terpilih.getNama());
+        lblNama.getStyleClass().add("guest-name");
+        Label lblMeta = new Label(terpilih.getIdTamu() + "  •  " + terpilih.getEmail());
+        lblMeta.getStyleClass().add("guest-id");
+        Label badgeSaatIni = UiHelper.badge(
+                terpilih.getTipeMember().getLabelBadge(),
+                UiHelper.styleTipeMember(terpilih.getTipeMember()));
+
+        Region spProfil = new Region();
+        HBox.setHgrow(spProfil, Priority.ALWAYS);
+        HBox boxProfil = new HBox(12, avatar, new VBox(2, lblNama, lblMeta), spProfil, badgeSaatIni);
+        boxProfil.setAlignment(Pos.CENTER_LEFT);
+        boxProfil.getStyleClass().add("modal-section-card");
+
+        TipeMember[] pilihan = {terpilih.getTipeMember()};
+        List<HBox> kartuOpsi = new ArrayList<>();
+        VBox daftarOpsi = new VBox(10);
+
+        for (TipeMember tier : TipeMember.values()) {
+            String judulTier = (tier == TipeMember.VIP) ? "★ VIP" : tier.getLabel();
+            String ketTier = switch (tier) {
+                case REGULER -> "Tamu umum / non-VIP (Diskon 0%)";
+                case MEMBER -> "Anggota loyal hotel (Diskon 10%)";
+                case VIP -> "Keanggotaan prioritas tertinggi (Diskon 20%)";
+            };
+
+            Label lblJudul = new Label(judulTier);
+            lblJudul.getStyleClass().add("guest-name");
+            Label lblKet = new Label(ketTier);
+            lblKet.getStyleClass().add("card-subtitle");
+            Label badgeTier = UiHelper.badge(tier.getLabelBadge(), UiHelper.styleTipeMember(tier));
+
+            Region spOpsi = new Region();
+            HBox.setHgrow(spOpsi, Priority.ALWAYS);
+            HBox kartu = new HBox(12, new VBox(2, lblJudul, lblKet), spOpsi, badgeTier);
+            kartu.setAlignment(Pos.CENTER_LEFT);
+            kartu.getStyleClass().add("tier-option-card");
+            if (tier == pilihan[0]) {
+                kartu.getStyleClass().add("tier-option-card-active");
+            }
+
+            kartu.setOnMouseClicked(e -> {
+                pilihan[0] = tier;
+                for (HBox k : kartuOpsi) {
+                    k.getStyleClass().remove("tier-option-card-active");
+                }
+                kartu.getStyleClass().add("tier-option-card-active");
+            });
+
+            kartuOpsi.add(kartu);
+            daftarOpsi.getChildren().add(kartu);
         }
-        try {
-            service.ubahTipeMember(terpilih.getIdTamu(), TipeMember.VIP);
-            refresh();
-            onDataChanged.run();
-            UiHelper.info(terpilih.getNama() + " resmi di-upgrade ke ★ VIP (diskon 20%).");
-        } catch (ValidasiInputException e) {
-            UiHelper.peringatan(e.getMessage());
-        }
+
+        Button btnBatal = UiHelper.buatTombol("Batal", "btn-outline", UiHelper::tutupModal);
+        Button btnSimpan = UiHelper.buatTombol("Simpan Status", "btn-gold", () -> {
+            TipeMember tierLama = terpilih.getTipeMember();
+            TipeMember tierBaru = pilihan[0];
+            if (tierBaru == tierLama) {
+                UiHelper.tutupModal();
+                UiHelper.info("Status keanggotaan " + terpilih.getNama() + " tetap " + tierBaru.getLabel() + ".");
+                return;
+            }
+            try {
+                service.ubahTipeMember(terpilih.getIdTamu(), tierBaru);
+                UiHelper.tutupModal();
+                refresh();
+                onDataChanged.run();
+                UiHelper.info("Keanggotaan " + terpilih.getNama()
+                        + " berhasil diubah dari " + tierLama.getLabel()
+                        + " menjadi " + tierBaru.getLabelBadge() + ".");
+            } catch (ValidasiInputException e) {
+                UiHelper.peringatan(e.getMessage());
+            }
+        });
+
+        Region spAksi = new Region();
+        HBox.setHgrow(spAksi, Priority.ALWAYS);
+        HBox aksi = new HBox(10, spAksi, btnBatal, btnSimpan);
+
+        VBox isiModal = new VBox(
+                14,
+                boxProfil,
+                new VBox(6, UiHelper.labelField("Pilih Tier Keanggotaan Baru"), daftarOpsi),
+                aksi);
+
+        UiHelper.bukaModal(
+                "Atur Status Keanggotaan",
+                "Ubah, naikkan (upgrade), atau turunkan (downgrade) status keanggotaan tamu secara fleksibel.",
+                isiModal,
+                480);
     }
 
     private void aksiHapusTamu() {

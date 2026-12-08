@@ -16,6 +16,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
 import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
@@ -35,6 +36,8 @@ public final class ReservasiPanel extends VBox {
     private final HotelService service;
     private final Runnable onDataChanged;
 
+    private final TextField tfCari = new TextField();
+    private final Label lblJumlah = new Label();
     private final TableView<Reservasi> tabel = new TableView<>();
     private StatusReservasi statusFilterAktif = null;
     private List<Button> filterPills;
@@ -45,7 +48,7 @@ public final class ReservasiPanel extends VBox {
         getStyleClass().add("page-container");
         setSpacing(16);
 
-        HBox topBar = buatTopBar();
+        VBox topBar = buatTopBar();
         VBox kartuTabel = buatKartuTabel();
         VBox.setVgrow(kartuTabel, Priority.ALWAYS);
 
@@ -53,7 +56,7 @@ public final class ReservasiPanel extends VBox {
         refresh();
     }
 
-    private HBox buatTopBar() {
+    private VBox buatTopBar() {
         List<Button> pills = new ArrayList<>();
         Button pillSemua = UiHelper.buatFilterPill("Semua", true, () -> pilihStatus(null));
         pills.add(pillSemua);
@@ -78,16 +81,28 @@ public final class ReservasiPanel extends VBox {
             });
         }
 
+        tfCari.setPromptText("Cari kode, nama tamu, kamar, atau tipe...");
+        tfCari.setPrefWidth(290);
+        tfCari.textProperty().addListener((obs, lama, baru) -> muatTabel());
+
+        Region spBaris1 = new Region();
+        HBox.setHgrow(spBaris1, Priority.ALWAYS);
+        HBox barisFilter = new HBox(12, filterGroup, spBaris1, tfCari);
+        barisFilter.setAlignment(Pos.CENTER_LEFT);
+
+        lblJumlah.getStyleClass().add("card-subtitle");
+
         Button btnCheckIn = UiHelper.buatTombol("Check-In", "btn-emerald", IconFactory.CHECK, () -> aksiStatus("checkin"));
         Button btnCheckOut = UiHelper.buatTombol("Check-Out", "btn-outline", () -> aksiStatus("checkout"));
         Button btnBatal = UiHelper.buatTombol("Batalkan", "btn-danger-soft", () -> aksiStatus("batal"));
         Button btnBuat = UiHelper.buatTombol("Buat Reservasi", "btn-accent", IconFactory.PLUS, this::bukaModalBuatReservasi);
 
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
+        Region spBaris2 = new Region();
+        HBox.setHgrow(spBaris2, Priority.ALWAYS);
+        HBox barisAksi = new HBox(8, lblJumlah, spBaris2, btnCheckIn, btnCheckOut, btnBatal, btnBuat);
+        barisAksi.setAlignment(Pos.CENTER_LEFT);
 
-        HBox bar = new HBox(8, filterGroup, spacer, btnCheckIn, btnCheckOut, btnBatal, btnBuat);
-        bar.setAlignment(Pos.CENTER_LEFT);
+        VBox bar = new VBox(10, barisFilter, barisAksi);
         bar.getStyleClass().add("bento-card");
         bar.setStyle("-fx-padding: 12 16 12 16;");
         return bar;
@@ -104,7 +119,7 @@ public final class ReservasiPanel extends VBox {
         tabel.getColumns().add(UiHelper.<Reservasi>kolom("Total Biaya", r -> UiHelper.rupiah(r.hitungTotalBiaya()), 125));
         tabel.getColumns().add(UiHelper.<Reservasi>kolomBadge(
                 "Status", r -> r.getStatus().getLabel(), r -> UiHelper.styleStatusReservasi(r.getStatus()), 160));
-        UiHelper.konfigurasiTabel(tabel, "Belum ada transaksi reservasi pada status ini.");
+        UiHelper.konfigurasiTabel(tabel, "Tidak ada data reservasi yang cocok dengan filter atau pencarian.");
         VBox.setVgrow(tabel, Priority.ALWAYS);
 
         return UiHelper.kartu(12, tabel);
@@ -295,7 +310,9 @@ public final class ReservasiPanel extends VBox {
     }
 
     private void muatTabel() {
-        tabel.setItems(FXCollections.observableArrayList(service.cariReservasiByStatus(statusFilterAktif)));
+        List<Reservasi> hasil = service.cariReservasi(tfCari.getText(), statusFilterAktif);
+        lblJumlah.setText("Menampilkan " + hasil.size() + " reservasi");
+        tabel.setItems(FXCollections.observableArrayList(hasil));
         tabel.refresh();
     }
 
