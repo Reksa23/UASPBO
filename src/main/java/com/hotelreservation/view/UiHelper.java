@@ -76,6 +76,69 @@ public final class UiHelper {
         tampilkanToast("Tidak Dapat Diproses", pesan, "toast-error");
     }
 
+    public static void infoDenganAksi(
+            String judul,
+            String pesan,
+            String labelAksi1,
+            Runnable aksi1,
+            String labelAksi2,
+            Runnable aksi2) {
+        if (toastHost == null) {
+            return;
+        }
+        Label lblJudul = new Label(judul);
+        lblJudul.getStyleClass().add("toast-title");
+
+        Button btnTutup = new Button("✕");
+        btnTutup.getStyleClass().add("toast-close-btn");
+
+        Region spHeader = new Region();
+        HBox.setHgrow(spHeader, Priority.ALWAYS);
+        HBox header = new HBox(8, lblJudul, spHeader, btnTutup);
+        header.setAlignment(Pos.CENTER_LEFT);
+
+        Label lblPesan = new Label(pesan);
+        lblPesan.getStyleClass().add("toast-msg");
+        lblPesan.setWrapText(true);
+
+        Button btnAksi1 = new Button(labelAksi1);
+        btnAksi1.getStyleClass().add("btn-gold-xs");
+        Button btnAksi2 = new Button(labelAksi2);
+        btnAksi2.getStyleClass().add("btn-outline-xs");
+
+        HBox barisAksi = new HBox(8, btnAksi1, btnAksi2);
+        barisAksi.setAlignment(Pos.CENTER_LEFT);
+        barisAksi.setStyle("-fx-padding: 6 0 0 0;");
+
+        VBox toast = new VBox(4, header, lblPesan, barisAksi);
+        toast.getStyleClass().addAll("toast-card", "toast-success");
+
+        PauseTransition autoTutup = new PauseTransition(Duration.seconds(8.5));
+        btnTutup.setOnAction(e -> {
+            e.consume();
+            autoTutup.stop();
+            tutupToast(toast);
+        });
+        btnAksi1.setOnAction(e -> {
+            e.consume();
+            autoTutup.stop();
+            tutupToast(toast);
+            if (aksi1 != null) {
+                aksi1.run();
+            }
+        });
+        btnAksi2.setOnAction(e -> {
+            e.consume();
+            autoTutup.stop();
+            tutupToast(toast);
+            if (aksi2 != null) {
+                aksi2.run();
+            }
+        });
+
+        tampilkanKartuToast(toast, autoTutup);
+    }
+
     private static void tampilkanToast(String judul, String pesan, String styleClass) {
         if (toastHost == null) {
             return;
@@ -90,6 +153,15 @@ public final class UiHelper {
         VBox toast = new VBox(3, lblJudul, lblPesan);
         toast.getStyleClass().addAll("toast-card", styleClass);
 
+        PauseTransition autoTutup = new PauseTransition(Duration.seconds(3.4));
+        toast.setOnMouseClicked(e -> {
+            autoTutup.stop();
+            tutupToast(toast);
+        });
+        tampilkanKartuToast(toast, autoTutup);
+    }
+
+    private static void tampilkanKartuToast(VBox toast, PauseTransition autoTutup) {
         toast.setOpacity(0);
         toast.setTranslateX(42);
         toastHost.getChildren().add(0, toast);
@@ -106,14 +178,8 @@ public final class UiHelper {
 
         new ParallelTransition(fadeIn, slideIn).play();
 
-        PauseTransition autoTutup = new PauseTransition(Duration.seconds(3.4));
         autoTutup.setOnFinished(e -> tutupToast(toast));
         autoTutup.play();
-
-        toast.setOnMouseClicked(e -> {
-            autoTutup.stop();
-            tutupToast(toast);
-        });
     }
 
     private static void tutupToast(VBox toast) {

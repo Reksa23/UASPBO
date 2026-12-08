@@ -13,6 +13,7 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.print.PageLayout;
 import javafx.print.PrinterJob;
+import javafx.scene.Group;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -28,9 +29,14 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.transform.Scale;
 import javafx.stage.FileChooser;
 
+import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -74,6 +80,10 @@ public final class PembayaranPanel extends HBox {
     private final Label lblInvKembali = new Label("-");
     private final Label lblInvTotal = new Label("Rp0");
     private Pembayaran kwitansiAktif;
+    private Button btnSalin;
+    private Button btnCetak;
+    private Button btnUnduhPdf;
+    private boolean sedangRefresh;
 
     private final TableView<Pembayaran> tabelRiwayat = new TableView<>();
 
@@ -105,14 +115,29 @@ public final class PembayaranPanel extends HBox {
 
         cbReservasi.setPromptText("Pilih reservasi belum lunas");
         cbReservasi.setMaxWidth(Double.MAX_VALUE);
-        cbReservasi.setOnAction(e -> perbaruiRingkasan());
+        cbReservasi.setOnAction(e -> {
+            if (!sedangRefresh) {
+                perbaruiRingkasan();
+                perbaruiPreviewRealtime();
+            }
+        });
 
         cbMetode.setItems(FXCollections.observableArrayList(MetodePembayaran.values()));
         cbMetode.getSelectionModel().selectFirst();
         cbMetode.setMaxWidth(Double.MAX_VALUE);
-        cbMetode.setOnAction(e -> perbaruiRingkasan());
+        cbMetode.setOnAction(e -> {
+            if (!sedangRefresh) {
+                perbaruiRingkasan();
+                perbaruiPreviewRealtime();
+            }
+        });
 
         tfNominal.setPromptText("Masukkan nominal pembayaran (Rp)");
+        tfNominal.textProperty().addListener((obs, lama, baru) -> {
+            if (!sedangRefresh) {
+                perbaruiPreviewRealtime();
+            }
+        });
         HBox.setHgrow(tfNominal, Priority.ALWAYS);
 
         Button btnNominalPas = UiHelper.buatTombol("Uang Pas", "btn-outline", this::aksiIsiNominalPas);
@@ -201,9 +226,9 @@ public final class PembayaranPanel extends HBox {
         totalBox.setAlignment(Pos.CENTER_LEFT);
         totalBox.getStyleClass().add("invoice-total-box");
 
-        Button btnSalin = UiHelper.buatTombol("Salin Teks", "btn-outline-sm", this::aksiSalinKwitansi);
-        Button btnCetak = UiHelper.buatTombol("Cetak Kuitansi", "btn-outline-sm", IconFactory.PRINTER, this::aksiCetakKwitansi);
-        Button btnUnduhPdf = UiHelper.buatTombol("Unduh PDF", "btn-gold", IconFactory.DOWNLOAD, this::aksiUnduhPdf);
+        this.btnSalin = UiHelper.buatTombol("Salin Teks", "btn-outline-sm", this::aksiSalinKwitansi);
+        this.btnCetak = UiHelper.buatTombol("Cetak Kuitansi", "btn-outline-sm", IconFactory.PRINTER, this::aksiCetakKwitansi);
+        this.btnUnduhPdf = UiHelper.buatTombol("Unduh PDF", "btn-gold", IconFactory.DOWNLOAD, this::aksiUnduhPdf);
 
         Region spAksi = new Region();
         HBox.setHgrow(spAksi, Priority.ALWAYS);
@@ -252,9 +277,10 @@ public final class PembayaranPanel extends HBox {
     private void tampilkanInvoice(Pembayaran p) {
         this.kwitansiAktif = p;
         if (p == null) {
+            perbaruiAksiKwitansi();
             return;
         }
-        lblInvStamp.setText(p.isLunas() ? "LUNAS" : "BELUM LUNAS");
+        aturGayaStamp(p.isLunas() ? "LUNAS" : "BELUM LUNAS", p.isLunas() ? "invoice-stamp" : "invoice-stamp-pending");
         lblInvId.setText(p.getIdPembayaran());
         lblInvKode.setText(p.getKodeReservasi());
         lblInvTanggal.setText(p.getTanggalBayar().format(FMT_WAKTU));
@@ -264,7 +290,90 @@ public final class PembayaranPanel extends HBox {
         lblInvBayar.setText(UiHelper.rupiah(p.getNominalBayar()));
         lblInvKembali.setText(UiHelper.rupiah(p.hitungKembalian()));
         lblInvTotal.setText(UiHelper.rupiah(p.hitungTotalDibayar()));
+        perbaruiAksiKwitansi();
         UiHelper.animasiSorot(invoiceCard);
+    }
+
+    private void perbaruiPreviewRealtime() {
+        this.kwitansiAktif = null;
+        tabelRiwayat.getSelectionModel().clearSelection();
+        perbaruiAksiKwitansi();
+
+        Reservasi r = cbReservasi.getValue();
+        MetodePembayaran metode = cbMetode.getValue();
+        if (r == null || metode == null) {
+            aturGayaStamp("MENUNGGU", "invoice-stamp-pending");
+            lblInvId.setText("-");
+            lblInvKode.setText("-");
+            lblInvTanggal.setText("-");
+            lblInvMetode.setText("-");
+            lblInvTagihan.setText("-");
+            lblInvAdmin.setText("-");
+            lblInvBayar.setText("Rp0");
+            lblInvKembali.setText("Rp0");
+            lblInvTotal.setText("Rp0");
+            return;
+        }
+
+        try {
+            double total = service.hitungEstimasiTotalBayar(r.getKodeReservasi(), metode);
+            double nominalKetik = parseNominalRealtime(tfNominal.getText());
+            double kembalian = Math.max(0.0, nominalKetik - total);
+
+            if (nominalKetik <= 0) {
+                aturGayaStamp("BELUM LUNAS", "invoice-stamp-pending");
+            } else if (nominalKetik < total) {
+                aturGayaStamp("NOMINAL KURANG", "invoice-stamp-pending");
+            } else {
+                aturGayaStamp("SIAP BAYAR", "invoice-stamp-ready");
+            }
+
+            lblInvId.setText("DRAFT (Preview)");
+            lblInvKode.setText(r.getKodeReservasi());
+            lblInvTanggal.setText("Menunggu pelunasan");
+            lblInvMetode.setText(metode.getLabel());
+            lblInvTagihan.setText(UiHelper.rupiah(r.hitungTotalBiaya()));
+            lblInvAdmin.setText(UiHelper.rupiah(metode.getBiayaAdmin()));
+            lblInvBayar.setText(UiHelper.rupiah(nominalKetik));
+            lblInvKembali.setText(UiHelper.rupiah(kembalian));
+            lblInvTotal.setText(UiHelper.rupiah(total));
+        } catch (ValidasiInputException e) {
+            UiHelper.peringatan(e.getMessage());
+        }
+    }
+
+    private double parseNominalRealtime(String teks) {
+        if (teks == null || teks.isBlank()) {
+            return 0.0;
+        }
+        String bersih = teks.trim().replaceAll("[\\s.,]", "");
+        if (bersih.isEmpty()) {
+            return 0.0;
+        }
+        try {
+            double val = Double.parseDouble(bersih);
+            return Math.max(0.0, val);
+        } catch (NumberFormatException ex) {
+            return 0.0;
+        }
+    }
+
+    private void aturGayaStamp(String teks, String styleClass) {
+        lblInvStamp.setText(teks);
+        lblInvStamp.getStyleClass().setAll(styleClass);
+    }
+
+    private void perbaruiAksiKwitansi() {
+        boolean siapCetak = (kwitansiAktif != null && kwitansiAktif.isLunas());
+        if (btnSalin != null) {
+            btnSalin.setDisable(!siapCetak);
+        }
+        if (btnCetak != null) {
+            btnCetak.setDisable(!siapCetak);
+        }
+        if (btnUnduhPdf != null) {
+            btnUnduhPdf.setDisable(!siapCetak);
+        }
     }
 
     private void perbaruiRingkasan() {
@@ -319,8 +428,13 @@ public final class PembayaranPanel extends HBox {
             double nominal = Double.parseDouble(tfNominal.getText().trim());
             Pembayaran bukti = service.prosesPembayaran(r.getKodeReservasi(), cbMetode.getValue(), nominal);
             tampilkanInvoice(bukti);
-            tfNominal.clear();
-            refresh();
+            sedangRefresh = true;
+            try {
+                tfNominal.clear();
+            } finally {
+                sedangRefresh = false;
+            }
+            refresh(true);
             onDataChanged.run();
             UiHelper.info("Pembayaran " + bukti.getIdPembayaran() + " berhasil dikonfirmasi LUNAS.");
         } catch (NumberFormatException e) {
@@ -333,8 +447,8 @@ public final class PembayaranPanel extends HBox {
     }
 
     private void aksiSalinKwitansi() {
-        if (kwitansiAktif == null) {
-            UiHelper.peringatan("Belum ada kwitansi yang dipilih untuk disalin.");
+        if (kwitansiAktif == null || !kwitansiAktif.isLunas()) {
+            UiHelper.peringatan("Kuitansi hanya dapat disalin setelah nominal pembayaran fix dan transaksi LUNAS.");
             return;
         }
         ClipboardContent content = new ClipboardContent();
@@ -344,8 +458,8 @@ public final class PembayaranPanel extends HBox {
     }
 
     private void aksiUnduhPdf() {
-        if (kwitansiAktif == null) {
-            UiHelper.peringatan("Belum ada kwitansi yang dipilih untuk diunduh.");
+        if (kwitansiAktif == null || !kwitansiAktif.isLunas()) {
+            UiHelper.peringatan("Kuitansi hanya dapat diunduh ke PDF setelah nominal pembayaran fix dan transaksi LUNAS.");
             return;
         }
         FileChooser chooser = new FileChooser();
@@ -369,7 +483,14 @@ public final class PembayaranPanel extends HBox {
 
         try {
             service.eksporKwitansiPdf(kwitansiAktif.getKodeReservasi(), tujuan);
-            UiHelper.info("Kuitansi PDF berhasil disimpan: " + tujuan.getFileName());
+            final Path filePdf = tujuan.toAbsolutePath();
+            UiHelper.infoDenganAksi(
+                    "Kuitansi PDF Terunduh",
+                    filePdf.getFileName().toString() + " berhasil disimpan.",
+                    "Buka PDF",
+                    () -> bukaFilePdf(filePdf),
+                    "Buka Folder",
+                    () -> bukaFolderFile(filePdf));
         } catch (ValidasiInputException e) {
             UiHelper.peringatan(e.getMessage());
         } catch (IOException e) {
@@ -377,9 +498,42 @@ public final class PembayaranPanel extends HBox {
         }
     }
 
+    private void bukaFilePdf(Path filePdf) {
+        try {
+            if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+                Desktop.getDesktop().open(filePdf.toFile());
+                return;
+            }
+            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+                new ProcessBuilder("cmd", "/c", "start", "", filePdf.toString()).start();
+                return;
+            }
+            UiHelper.peringatan("Sistem operasi tidak mendukung pembukaan file otomatis.");
+        } catch (IOException | UnsupportedOperationException e) {
+            UiHelper.error("Tidak dapat membuka file PDF: " + e.getMessage());
+        }
+    }
+
+    private void bukaFolderFile(Path filePdf) {
+        try {
+            if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
+                new ProcessBuilder("explorer.exe", "/select," + filePdf.toString()).start();
+                return;
+            }
+            Path folder = filePdf.getParent();
+            if (folder != null && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
+                Desktop.getDesktop().open(folder.toFile());
+                return;
+            }
+            UiHelper.peringatan("Sistem operasi tidak mendukung pembukaan folder otomatis.");
+        } catch (IOException | UnsupportedOperationException e) {
+            UiHelper.error("Tidak dapat membuka folder: " + e.getMessage());
+        }
+    }
+
     private void aksiCetakKwitansi() {
-        if (kwitansiAktif == null) {
-            UiHelper.peringatan("Belum ada kwitansi yang dipilih untuk dicetak.");
+        if (kwitansiAktif == null || !kwitansiAktif.isLunas()) {
+            UiHelper.peringatan("Kuitansi hanya dapat dicetak setelah nominal pembayaran fix dan transaksi LUNAS.");
             return;
         }
         PrinterJob job = PrinterJob.createPrinterJob();
@@ -461,7 +615,27 @@ public final class PembayaranPanel extends HBox {
                 + "  •  Terima kasih telah menginap di " + hotel.getNamaHotel() + ".");
         footer.setStyle("-fx-font-size: 10.5px; -fx-text-fill: #374151;");
 
-        VBox card = new VBox(12, new VBox(2, judul, alamat, sub), new Separator(), info, new Separator(), rincian, new Separator(), footer);
+        VBox ttdKiri = new VBox(
+                2,
+                labelCetak("Tamu / Guest,"),
+                ruangTtd(),
+                nilaiCetak("( " + (reservasi != null ? reservasi.getTamu().getNama() : "Tamu Hotel") + " )"),
+                labelCetak("Tamu / Penyewa")
+        );
+        VBox ttdKanan = new VBox(
+                2,
+                labelCetak("Jakarta, " + p.getTanggalBayar().format(FMT_TANGGAL)),
+                labelCetak("Penanggung Jawab,"),
+                buatTtdCetak(),
+                nilaiCetak("Front Office Manager"),
+                labelCetak(hotel.getNamaHotel())
+        );
+        Region spTtd = new Region();
+        HBox.setHgrow(spTtd, Priority.ALWAYS);
+        HBox blokTtd = new HBox(16, ttdKiri, spTtd, ttdKanan);
+        blokTtd.setPadding(new Insets(8, 0, 0, 0));
+
+        VBox card = new VBox(12, new VBox(2, judul, alamat, sub), new Separator(), info, new Separator(), rincian, blokTtd, new Separator(), footer);
         card.setPrefWidth(520);
         card.setPadding(new Insets(24));
         card.setStyle("-fx-background-color: #FFFFFF; -fx-border-color: #D1D5DB; -fx-border-width: 1;");
@@ -480,19 +654,82 @@ public final class PembayaranPanel extends HBox {
         return lbl;
     }
 
-    public void refresh() {
-        cbReservasi.getSelectionModel().clearSelection();
-        cbReservasi.setItems(FXCollections.observableArrayList(service.ambilReservasiBelumLunas()));
-        if (!cbReservasi.getItems().isEmpty()) {
-            cbReservasi.getSelectionModel().selectFirst();
-        }
-        perbaruiRingkasan();
+    private Region ruangTtd() {
+        Region ruang = new Region();
+        ruang.setMinHeight(36);
+        return ruang;
+    }
 
+    private StackPane buatTtdCetak() {
+        Color tinta = Color.rgb(17, 37, 70);
+        // Koordinat SVG (Y mengarah ke bawah: svgY = 40 - pdfY) mencerminkan goresan pulpen pada PDF
+        SVGPath kapital = buatGoresanSvg(
+                "M12 34 C17 22 26 11 28 4 C29 0 23 -1 20 2 C16 13 12 26 9 38 "
+                        + "C6 30 11 20 15 17 C25 9 39 7 36 10 C32 14 22 20 24 23",
+                1.65, tinta);
+        SVGPath tubuh = buatGoresanSvg(
+                "M24 23 C28 27 33 33 38 33 C41 32 42 24 44 25 C46 26 45 32 48 32 "
+                        + "C53 28 61 9 58 7 C55 6 51 26 54 32 C57 31 59 24 62 24 "
+                        + "C65 25 64 32 66 32 C69 31 71 25 73 25 C75 26 75 31 77 33 "
+                        + "C79 38 78 45 75 45 C71 45 74 33 85 27 "
+                        + "C89 22 94 16 93 18 C91 23 93 31 96 31 C99 31 101 25 104 25 "
+                        + "C106 26 107 32 109 32 C112 31 114 27 117 27 C123 26 129 25 134 24",
+                1.3, tinta);
+        SVGPath aksenParaf = buatGoresanSvg(
+                "M50 16 C57 14 64 13 70 12 M24 38 C56 41 92 38 118 36 C121 35.5 124 35 126 35",
+                1.05, tinta);
+
+        Group grup = new Group(kapital, tubuh, aksenParaf);
+        StackPane wadah = new StackPane(grup);
+        wadah.setAlignment(Pos.CENTER_LEFT);
+        wadah.setMinHeight(42);
+        wadah.setPrefHeight(42);
+        return wadah;
+    }
+
+    private SVGPath buatGoresanSvg(String path, double tebal, Color warna) {
+        SVGPath svg = new SVGPath();
+        svg.setContent(path);
+        svg.setFill(Color.TRANSPARENT);
+        svg.setStroke(warna);
+        svg.setStrokeWidth(tebal);
+        svg.setStrokeLineCap(StrokeLineCap.ROUND);
+        svg.setStrokeLineJoin(StrokeLineJoin.ROUND);
+        return svg;
+    }
+
+    public void refresh() {
+        refresh(false);
+    }
+
+    private void refresh(boolean pertahankanKwitansi) {
         var riwayat = service.ambilRiwayatPembayaran();
-        tabelRiwayat.setItems(FXCollections.observableArrayList(riwayat));
-        tabelRiwayat.refresh();
-        if (kwitansiAktif == null && !riwayat.isEmpty()) {
+        sedangRefresh = true;
+        try {
+            cbReservasi.getSelectionModel().clearSelection();
+            cbReservasi.setItems(FXCollections.observableArrayList(service.ambilReservasiBelumLunas()));
+            if (!cbReservasi.getItems().isEmpty()) {
+                cbReservasi.getSelectionModel().selectFirst();
+            }
+            perbaruiRingkasan();
+
+            tabelRiwayat.setItems(FXCollections.observableArrayList(riwayat));
+            tabelRiwayat.refresh();
+        } finally {
+            sedangRefresh = false;
+        }
+
+        if (pertahankanKwitansi && kwitansiAktif != null) {
+            perbaruiAksiKwitansi();
+            return;
+        }
+
+        if (!cbReservasi.getItems().isEmpty()) {
+            perbaruiPreviewRealtime();
+        } else if (!riwayat.isEmpty()) {
             tampilkanInvoice(riwayat.get(riwayat.size() - 1));
+        } else {
+            perbaruiPreviewRealtime();
         }
     }
 }

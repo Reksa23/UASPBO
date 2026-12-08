@@ -741,6 +741,34 @@
     -fx-font-weight: bold;
 }
 
+.invoice-stamp-pending {
+    -fx-background-color: #FEF3C7;
+    -fx-text-fill: #B45309;
+    -fx-border-color: #FCD34D;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 4 12 4 12;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.invoice-stamp-ready {
+    -fx-background-color: #DBEAFE;
+    -fx-text-fill: #1D4ED8;
+    -fx-border-color: #93C5FD;
+    -fx-border-radius: 999;
+    -fx-background-radius: 999;
+    -fx-padding: 4 12 4 12;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+}
+
+.btn-gold:disabled,
+.btn-outline-sm:disabled {
+    -fx-opacity: 0.45;
+    -fx-cursor: default;
+}
+
 .invoice-row-label {
     -fx-font-size: 12px;
     -fx-text-fill: #6B7280;
@@ -815,6 +843,56 @@
 .toast-msg {
     -fx-font-size: 12px;
     -fx-text-fill: #4B5563;
+}
+
+.toast-close-btn {
+    -fx-background-color: transparent;
+    -fx-text-fill: #9CA3AF;
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 999;
+    -fx-min-width: 20;
+    -fx-min-height: 20;
+    -fx-max-width: 20;
+    -fx-max-height: 20;
+    -fx-padding: 0;
+    -fx-cursor: hand;
+}
+
+.toast-close-btn:hover {
+    -fx-background-color: #F3F4F6;
+    -fx-text-fill: #374151;
+}
+
+.btn-gold-xs {
+    -fx-background-color: #C59B27;
+    -fx-text-fill: #FFFFFF;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 7;
+    -fx-padding: 5 11 5 11;
+    -fx-cursor: hand;
+}
+
+.btn-gold-xs:hover {
+    -fx-background-color: #B0881D;
+}
+
+.btn-outline-xs {
+    -fx-background-color: #FFFFFF;
+    -fx-text-fill: #1F2937;
+    -fx-font-size: 11.5px;
+    -fx-font-weight: 600;
+    -fx-border-color: #D1D5DB;
+    -fx-border-radius: 7;
+    -fx-background-radius: 7;
+    -fx-padding: 4 11 4 11;
+    -fx-cursor: hand;
+}
+
+.btn-outline-xs:hover {
+    -fx-background-color: #F9FAFB;
+    -fx-border-color: #9CA3AF;
 }
 
 /* ---------- UNIFIED DATE RANGE CALENDAR ---------- */
