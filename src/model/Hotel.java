@@ -7,7 +7,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Entitas Hotel yang menaungi daftar kamar (Aggregation: Hotel o-- Kamar).
+ * Entitas Hotel yang menaungi daftar kamar (Agregasi: Hotel o-- Kamar).
  */
 public class Hotel {
 
@@ -41,7 +41,7 @@ public class Hotel {
         return hasil;
     }
 
-    public double hitungOkupansi() {
+    public double hitungTingkatHunian() {
         if (daftarKamar.isEmpty()) {
             return 0.0;
         }

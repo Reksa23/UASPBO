@@ -3,7 +3,7 @@ package model;
 import exception.HotelException;
 
 /**
- * Abstract class induk seluruh tipe kamar hotel (Soal 2a & 2b).
+ * Kelas abstrak induk seluruh jenis kamar hotel (Soal 2a & 2b).
  */
 public abstract class Kamar {
 

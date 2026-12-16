@@ -8,7 +8,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * Entitas Pembayaran (Composition dengan Reservasi).
+ * Entitas Pembayaran (Komposisi dengan Reservasi).
  */
 public class Pembayaran {
 

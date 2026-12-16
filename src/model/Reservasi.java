@@ -7,11 +7,11 @@ import java.time.temporal.ChronoUnit;
 
 /**
  * Entitas Reservasi:
- * - Realization: implements Billable
- * - Association: merujuk ke Tamu & Kamar
- * - Composition: menciptakan dan memiliki Pembayaran
+ * - Realisasi: implements HitungBiaya
+ * - Asosiasi: merujuk ke Tamu & Kamar
+ * - Komposisi: menciptakan dan memiliki Pembayaran
  */
-public class Reservasi implements Billable {
+public class Reservasi implements HitungBiaya {
 
     public static final String STATUS_MENUNGGU = "Menunggu Bayar";
     public static final String STATUS_TERKONFIRMASI = "Terkonfirmasi";
@@ -22,8 +22,8 @@ public class Reservasi implements Billable {
     private final String kodeReservasi;
     private final Tamu tamu;
     private final Kamar kamar;
-    private final LocalDate tanggalCheckIn;
-    private final LocalDate tanggalCheckOut;
+    private final LocalDate tanggalMasuk;
+    private final LocalDate tanggalKeluar;
     private final int jumlahTamu;
     private String status;
     private Pembayaran pembayaran;
@@ -32,14 +32,14 @@ public class Reservasi implements Billable {
             String kodeReservasi,
             Tamu tamu,
             Kamar kamar,
-            LocalDate tanggalCheckIn,
-            LocalDate tanggalCheckOut,
+            LocalDate tanggalMasuk,
+            LocalDate tanggalKeluar,
             int jumlahTamu) throws HotelException {
         if (kodeReservasi == null || kodeReservasi.isBlank() || tamu == null || kamar == null) {
             throw new HotelException("Kode reservasi, tamu, dan kamar wajib diisi.");
         }
-        if (tanggalCheckIn == null || tanggalCheckOut == null || !tanggalCheckOut.isAfter(tanggalCheckIn)) {
-            throw new HotelException("Tanggal check-out harus setelah check-in.");
+        if (tanggalMasuk == null || tanggalKeluar == null || !tanggalKeluar.isAfter(tanggalMasuk)) {
+            throw new HotelException("Tanggal keluar harus setelah tanggal masuk.");
         }
         if (jumlahTamu < 1 || jumlahTamu > kamar.getKapasitas()) {
             throw new HotelException("Jumlah tamu harus antara 1 s.d. " + kamar.getKapasitas() + " orang.");
@@ -47,23 +47,23 @@ public class Reservasi implements Billable {
         this.kodeReservasi = kodeReservasi.trim();
         this.tamu = tamu;
         this.kamar = kamar;
-        this.tanggalCheckIn = tanggalCheckIn;
-        this.tanggalCheckOut = tanggalCheckOut;
+        this.tanggalMasuk = tanggalMasuk;
+        this.tanggalKeluar = tanggalKeluar;
         this.jumlahTamu = jumlahTamu;
         this.status = STATUS_MENUNGGU;
     }
 
     public long hitungJumlahMalam() {
-        return ChronoUnit.DAYS.between(tanggalCheckIn, tanggalCheckOut);
+        return ChronoUnit.DAYS.between(tanggalMasuk, tanggalKeluar);
     }
 
     public double hitungBiayaKamar() {
-        // Runtime polymorphism: memanggil override hitungHargaPerMalam() sesuai tipe kamar
+        // Polimorfisme runtime: memanggil override hitungHargaPerMalam() sesuai jenis kamar
         return kamar.hitungHargaPerMalam() * hitungJumlahMalam();
     }
 
     public double hitungDiskon() {
-        return hitungBiayaKamar() * tamu.getDiskonMember();
+        return hitungBiayaKamar() * tamu.getDiskonAnggota();
     }
 
     @Override
@@ -76,11 +76,11 @@ public class Reservasi implements Billable {
         return "Kamar " + kamar.getNomorKamar() + " (" + kamar.getTipeKamar() + ") x " + hitungJumlahMalam() + " malam";
     }
 
-    public boolean isBentrokDengan(LocalDate checkInBaru, LocalDate checkOutBaru) {
+    public boolean isBentrokDengan(LocalDate masukBaru, LocalDate keluarBaru) {
         if (STATUS_CHECK_OUT.equals(status) || STATUS_DIBATALKAN.equals(status)) {
             return false;
         }
-        return checkInBaru.isBefore(tanggalCheckOut) && checkOutBaru.isAfter(tanggalCheckIn);
+        return masukBaru.isBefore(tanggalKeluar) && keluarBaru.isAfter(tanggalMasuk);
     }
 
     public Pembayaran prosesPembayaran(String idPembayaran, String metode, double nominalBayar)
@@ -134,12 +134,12 @@ public class Reservasi implements Billable {
         return kamar;
     }
 
-    public LocalDate getTanggalCheckIn() {
-        return tanggalCheckIn;
+    public LocalDate getTanggalMasuk() {
+        return tanggalMasuk;
     }
 
-    public LocalDate getTanggalCheckOut() {
-        return tanggalCheckOut;
+    public LocalDate getTanggalKeluar() {
+        return tanggalKeluar;
     }
 
     public int getJumlahTamu() {

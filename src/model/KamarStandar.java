@@ -3,15 +3,15 @@ package model;
 import exception.HotelException;
 
 /**
- * Subclass Kamar tipe Standard dengan opsi sarapan pagi (+Rp75.000/malam).
+ * Subkelas Kamar tipe Standar dengan opsi sarapan pagi (+Rp75.000/malam).
  */
-public class KamarStandard extends Kamar {
+public class KamarStandar extends Kamar {
 
     public static final double BIAYA_SARAPAN = 75_000;
 
     private boolean termasukSarapan;
 
-    public KamarStandard(String nomorKamar, int lantai, double hargaDasar, int kapasitas, boolean termasukSarapan)
+    public KamarStandar(String nomorKamar, int lantai, double hargaDasar, int kapasitas, boolean termasukSarapan)
             throws HotelException {
         super(nomorKamar, lantai, hargaDasar, kapasitas);
         this.termasukSarapan = termasukSarapan;
@@ -24,7 +24,7 @@ public class KamarStandard extends Kamar {
 
     @Override
     public String getTipeKamar() {
-        return "Standard";
+        return "Standar";
     }
 
     @Override

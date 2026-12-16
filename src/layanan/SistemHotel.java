@@ -1,10 +1,10 @@
-package service;
+package layanan;
 
 import exception.HotelException;
 import model.Hotel;
 import model.Kamar;
-import model.KamarStandard;
-import model.KamarSuite;
+import model.KamarStandar;
+import model.KamarVIP;
 import model.Pembayaran;
 import model.Reservasi;
 import model.Tamu;
@@ -16,37 +16,37 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Service layer yang menyimpan koleksi data (Java Collection Framework)
- * dan menjalankan seluruh aturan bisnis agar GUI bebas logika bisnis (SRP & OCP).
+ * Lapisan layanan yang menyimpan koleksi data serta menjalankan seluruh aturan bisnis
+ * agar lapisan tampilan bebas dari logika bisnis.
  */
-public class HotelService {
+public class SistemHotel {
 
     private final Hotel hotel;
     private final Map<String, Kamar> dataKamar = new LinkedHashMap<>();
     private final Map<String, Tamu> dataTamu = new LinkedHashMap<>();
     private final Map<String, Reservasi> dataReservasi = new LinkedHashMap<>();
 
-    private int counterTamu = 1;
-    private int counterReservasi = 1;
-    private int counterPembayaran = 1;
+    private int urutanTamu = 1;
+    private int urutanReservasi = 1;
+    private int urutanPembayaran = 1;
 
-    public HotelService(Hotel hotel) {
+    public SistemHotel(Hotel hotel) {
         this.hotel = hotel;
     }
 
     public void muatDataAwal() {
         try {
-            tambahKamarStandard("101", 1, 450_000, 2, false);
-            tambahKamarStandard("102", 1, 450_000, 2, true);
-            tambahKamarStandard("103", 1, 475_000, 2, true);
-            tambahKamarSuite("201", 2, 1_100_000, 4);
-            tambahKamarSuite("202", 2, 1_100_000, 4);
-            tambahKamarSuite("203", 2, 1_050_000, 4);
+            tambahKamarStandar("101", 1, 450_000, 2, false);
+            tambahKamarStandar("102", 1, 450_000, 2, true);
+            tambahKamarStandar("103", 1, 475_000, 2, true);
+            tambahKamarVIP("201", 2, 1_100_000, 4);
+            tambahKamarVIP("202", 2, 1_100_000, 4);
+            tambahKamarVIP("203", 2, 1_050_000, 4);
 
-            Tamu tamu1 = daftarTamu("Reksa Mustofa", "3174011205060001", "reksa.mustofa@mail.com", Tamu.MEMBER_VIP);
-            Tamu tamu2 = daftarTamu("Anargya Raffa Bumi Natara", "3174022308060002", "anargya.raffa@mail.com", Tamu.MEMBER_REGULER);
-            Tamu tamu3 = daftarTamu("Rasya Aldrinov Aqil", "3275031401060003", "rasya.aldrinov@mail.com", Tamu.MEMBER_MEMBER);
-            daftarTamu("Wildan Muttaqin Wijaya", "3171040511060004", "wildan.muttaqin@mail.com", Tamu.MEMBER_VIP);
+            Tamu tamu1 = daftarTamu("Reksa Mustofa", "3174011205060001", "reksa.mustofa@mail.com", Tamu.JENIS_VIP);
+            Tamu tamu2 = daftarTamu("Anargya Raffa Bumi Natara", "3174022308060002", "anargya.raffa@mail.com", Tamu.JENIS_REGULER);
+            Tamu tamu3 = daftarTamu("Rasya Aldrinov Aqil", "3275031401060003", "rasya.aldrinov@mail.com", Tamu.JENIS_MEMBER);
+            daftarTamu("Wildan Muttaqin Wijaya", "3171040511060004", "wildan.muttaqin@mail.com", Tamu.JENIS_VIP);
 
             LocalDate hariIni = LocalDate.now();
             Reservasi r1 = buatReservasi(tamu1.getIdTamu(), "201", hariIni, hariIni.plusDays(2), 2);
@@ -66,16 +66,16 @@ public class HotelService {
 
     // ================= KAMAR =================
 
-    public Kamar tambahKamarStandard(String nomor, int lantai, double hargaDasar, int kapasitas, boolean sarapan)
+    public Kamar tambahKamarStandar(String nomor, int lantai, double hargaDasar, int kapasitas, boolean sarapan)
             throws HotelException {
-        Kamar kamar = new KamarStandard(nomor, lantai, hargaDasar, kapasitas, sarapan);
+        Kamar kamar = new KamarStandar(nomor, lantai, hargaDasar, kapasitas, sarapan);
         simpanKamarBaru(kamar);
         return kamar;
     }
 
-    public Kamar tambahKamarSuite(String nomor, int lantai, double hargaDasar, int kapasitas)
+    public Kamar tambahKamarVIP(String nomor, int lantai, double hargaDasar, int kapasitas)
             throws HotelException {
-        Kamar kamar = new KamarSuite(nomor, lantai, hargaDasar, kapasitas);
+        Kamar kamar = new KamarVIP(nomor, lantai, hargaDasar, kapasitas);
         simpanKamarBaru(kamar);
         return kamar;
     }
@@ -108,13 +108,13 @@ public class HotelService {
         return new ArrayList<>(dataKamar.values());
     }
 
-    public List<Kamar> cariKamarTersedia(LocalDate checkIn, LocalDate checkOut) throws HotelException {
-        validasiRentangTanggal(checkIn, checkOut);
+    public List<Kamar> cariKamarTersedia(LocalDate tanggalMasuk, LocalDate tanggalKeluar) throws HotelException {
+        validasiRentangTanggal(tanggalMasuk, tanggalKeluar);
         List<Kamar> hasil = new ArrayList<>();
         for (Kamar kamar : dataKamar.values()) {
             boolean bentrok = dataReservasi.values().stream()
                     .filter(r -> r.getKamar().getNomorKamar().equalsIgnoreCase(kamar.getNomorKamar()))
-                    .anyMatch(r -> r.isBentrokDengan(checkIn, checkOut));
+                    .anyMatch(r -> r.isBentrokDengan(tanggalMasuk, tanggalKeluar));
             if (!bentrok) {
                 hasil.add(kamar);
             }
@@ -124,7 +124,7 @@ public class HotelService {
 
     // ================= TAMU =================
 
-    public Tamu daftarTamu(String nama, String nomorKtp, String email, String tipeMember)
+    public Tamu daftarTamu(String nama, String nomorKtp, String email, String jenisAnggota)
             throws HotelException {
         if (nomorKtp == null || nomorKtp.isBlank()) {
             throw new HotelException("Nomor KTP wajib diisi.");
@@ -134,18 +134,18 @@ public class HotelService {
         if (duplikatKtp) {
             throw new HotelException("Nomor KTP '" + nomorKtp.trim() + "' sudah terdaftar.");
         }
-        String idBaru = String.format("TM-%03d", counterTamu++);
-        Tamu tamu = new Tamu(idBaru, nama, nomorKtp, email, tipeMember);
+        String idBaru = String.format("TM-%03d", urutanTamu++);
+        Tamu tamu = new Tamu(idBaru, nama, nomorKtp, email, jenisAnggota);
         dataTamu.put(idBaru, tamu);
         return tamu;
     }
 
-    public Tamu ubahTipeMember(String idTamu, String tipeBaru) throws HotelException {
+    public Tamu ubahJenisAnggota(String idTamu, String jenisBaru) throws HotelException {
         Tamu tamu = dataTamu.get(idTamu);
         if (tamu == null) {
             throw new HotelException("Tamu " + idTamu + " tidak ditemukan.");
         }
-        tamu.setTipeMember(tipeBaru);
+        tamu.setJenisAnggota(jenisBaru);
         return tamu;
     }
 
@@ -173,10 +173,10 @@ public class HotelService {
     public Reservasi buatReservasi(
             String idTamu,
             String nomorKamar,
-            LocalDate checkIn,
-            LocalDate checkOut,
+            LocalDate tanggalMasuk,
+            LocalDate tanggalKeluar,
             int jumlahTamu) throws HotelException {
-        validasiRentangTanggal(checkIn, checkOut);
+        validasiRentangTanggal(tanggalMasuk, tanggalKeluar);
         Tamu tamu = dataTamu.get(idTamu);
         if (tamu == null) {
             throw new HotelException("Tamu '" + idTamu + "' tidak ditemukan.");
@@ -188,13 +188,13 @@ public class HotelService {
 
         boolean bentrok = dataReservasi.values().stream()
                 .filter(r -> r.getKamar().getNomorKamar().equalsIgnoreCase(kamar.getNomorKamar()))
-                .anyMatch(r -> r.isBentrokDengan(checkIn, checkOut));
+                .anyMatch(r -> r.isBentrokDengan(tanggalMasuk, tanggalKeluar));
         if (bentrok) {
             throw new HotelException("Kamar " + kamar.getNomorKamar() + " sudah dipesan pada tanggal tersebut.");
         }
 
-        String kodeBaru = String.format("RSV-%03d", counterReservasi++);
-        Reservasi reservasi = new Reservasi(kodeBaru, tamu, kamar, checkIn, checkOut, jumlahTamu);
+        String kodeBaru = String.format("RSV-%03d", urutanReservasi++);
+        Reservasi reservasi = new Reservasi(kodeBaru, tamu, kamar, tanggalMasuk, tanggalKeluar, jumlahTamu);
         if (kamar.isTersedia()) {
             kamar.tandaiDipesan();
         }
@@ -230,7 +230,7 @@ public class HotelService {
     public Pembayaran prosesPembayaran(String kodeReservasi, String metode, double nominalBayar)
             throws HotelException {
         Reservasi r = cariReservasi(kodeReservasi);
-        String idBayar = String.format("PAY-%03d", counterPembayaran++);
+        String idBayar = String.format("BYR-%03d", urutanPembayaran++);
         return r.prosesPembayaran(idBayar, metode, nominalBayar);
     }
 
@@ -259,11 +259,11 @@ public class HotelService {
         if (Kamar.STATUS_TERISI.equals(kamar.getStatus())) {
             return;
         }
-        boolean adaBookingAktif = dataReservasi.values().stream()
+        boolean adaPesananAktif = dataReservasi.values().stream()
                 .filter(r -> r.getKamar().getNomorKamar().equalsIgnoreCase(kamar.getNomorKamar()))
                 .anyMatch(r -> Reservasi.STATUS_MENUNGGU.equals(r.getStatus())
                         || Reservasi.STATUS_TERKONFIRMASI.equals(r.getStatus()));
-        if (adaBookingAktif) {
+        if (adaPesananAktif) {
             if (kamar.isTersedia()) {
                 kamar.tandaiDipesan();
             }
@@ -272,15 +272,15 @@ public class HotelService {
         }
     }
 
-    private void validasiRentangTanggal(LocalDate checkIn, LocalDate checkOut) throws HotelException {
-        if (checkIn == null || checkOut == null) {
-            throw new HotelException("Tanggal check-in dan check-out wajib dipilih.");
+    private void validasiRentangTanggal(LocalDate tanggalMasuk, LocalDate tanggalKeluar) throws HotelException {
+        if (tanggalMasuk == null || tanggalKeluar == null) {
+            throw new HotelException("Tanggal masuk dan tanggal keluar wajib diisi.");
         }
-        if (checkIn.isBefore(LocalDate.now())) {
-            throw new HotelException("Tanggal check-in tidak boleh di masa lalu.");
+        if (tanggalMasuk.isBefore(LocalDate.now())) {
+            throw new HotelException("Tanggal masuk tidak boleh di masa lalu.");
         }
-        if (!checkOut.isAfter(checkIn)) {
-            throw new HotelException("Tanggal check-out harus setelah check-in.");
+        if (!tanggalKeluar.isAfter(tanggalMasuk)) {
+            throw new HotelException("Tanggal keluar harus setelah tanggal masuk.");
         }
     }
 }
