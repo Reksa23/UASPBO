@@ -1,13 +1,13 @@
-package com.hotelreservation.model;
+package model;
 
-import com.hotelreservation.exception.HotelException;
+import exception.HotelException;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Entitas Hotel yang mengelola koleksi kamar (Aggregation: Hotel o-- Kamar).
+ * Entitas Hotel yang menaungi daftar kamar (Aggregation: Hotel o-- Kamar).
  */
 public class Hotel {
 

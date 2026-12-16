@@ -1,6 +1,6 @@
-package com.hotelreservation.model;
+package model;
 
-import com.hotelreservation.exception.HotelException;
+import exception.HotelException;
 
 /**
  * Subclass Kamar tipe Standard dengan opsi sarapan pagi (+Rp75.000/malam).

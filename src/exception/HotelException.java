@@ -1,8 +1,7 @@
-package com.hotelreservation.exception;
+package exception;
 
 /**
- * Custom exception tunggal untuk menangani kesalahan validasi input
- * dan aturan bisnis sistem reservasi hotel (Soal 2b).
+ * Custom exception tunggal untuk validasi input dan aturan bisnis hotel (Soal 2b).
  */
 public class HotelException extends Exception {
 

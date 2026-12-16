@@ -1,13 +1,13 @@
-package com.hotelreservation.service;
+package service;
 
-import com.hotelreservation.exception.HotelException;
-import com.hotelreservation.model.Hotel;
-import com.hotelreservation.model.Kamar;
-import com.hotelreservation.model.KamarStandard;
-import com.hotelreservation.model.KamarSuite;
-import com.hotelreservation.model.Pembayaran;
-import com.hotelreservation.model.Reservasi;
-import com.hotelreservation.model.Tamu;
+import exception.HotelException;
+import model.Hotel;
+import model.Kamar;
+import model.KamarStandard;
+import model.KamarSuite;
+import model.Pembayaran;
+import model.Reservasi;
+import model.Tamu;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -16,8 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Service utama yang menyimpan koleksi data (Java Collection Framework)
- * dan menjalankan seluruh logika bisnis agar kode GUI bebas dari aturan bisnis (SRP & OCP).
+ * Service layer yang menyimpan koleksi data (Java Collection Framework)
+ * dan menjalankan seluruh aturan bisnis agar GUI bebas logika bisnis (SRP & OCP).
  */
 public class HotelService {
 
@@ -39,9 +39,9 @@ public class HotelService {
             tambahKamarStandard("101", 1, 450_000, 2, false);
             tambahKamarStandard("102", 1, 450_000, 2, true);
             tambahKamarStandard("103", 1, 475_000, 2, true);
-            tambahKamarSuite("201", 2, 1_100_000, 4, 150_000, true);
-            tambahKamarSuite("202", 2, 1_100_000, 4, 150_000, true);
-            tambahKamarSuite("203", 2, 1_050_000, 4, 100_000, false);
+            tambahKamarSuite("201", 2, 1_100_000, 4);
+            tambahKamarSuite("202", 2, 1_100_000, 4);
+            tambahKamarSuite("203", 2, 1_050_000, 4);
 
             Tamu tamu1 = daftarTamu("Reksa Mustofa", "3174011205060001", "reksa.mustofa@mail.com", Tamu.MEMBER_VIP);
             Tamu tamu2 = daftarTamu("Anargya Raffa Bumi Natara", "3174022308060002", "anargya.raffa@mail.com", Tamu.MEMBER_REGULER);
@@ -73,9 +73,9 @@ public class HotelService {
         return kamar;
     }
 
-    public Kamar tambahKamarSuite(String nomor, int lantai, double hargaDasar, int kapasitas,
-                                  double biayaButler, boolean loungeVip) throws HotelException {
-        Kamar kamar = new KamarSuite(nomor, lantai, hargaDasar, kapasitas, biayaButler, loungeVip);
+    public Kamar tambahKamarSuite(String nomor, int lantai, double hargaDasar, int kapasitas)
+            throws HotelException {
+        Kamar kamar = new KamarSuite(nomor, lantai, hargaDasar, kapasitas);
         simpanKamarBaru(kamar);
         return kamar;
     }

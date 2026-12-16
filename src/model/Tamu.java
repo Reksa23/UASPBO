@@ -1,6 +1,6 @@
-package com.hotelreservation.model;
+package model;
 
-import com.hotelreservation.exception.HotelException;
+import exception.HotelException;
 
 /**
  * Entitas Tamu dengan enkapsulasi ketat serta perhitungan diskon keanggotaan.

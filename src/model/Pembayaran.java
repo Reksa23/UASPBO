@@ -1,6 +1,6 @@
-package com.hotelreservation.model;
+package model;
 
-import com.hotelreservation.exception.HotelException;
+import exception.HotelException;
 
 import java.text.NumberFormat;
 import java.time.LocalDateTime;

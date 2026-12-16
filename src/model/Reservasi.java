@@ -1,6 +1,6 @@
-package com.hotelreservation.model;
+package model;
 
-import com.hotelreservation.exception.HotelException;
+import exception.HotelException;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -58,7 +58,7 @@ public class Reservasi implements Billable {
     }
 
     public double hitungBiayaKamar() {
-        // Runtime polymorphism: memanggil override hitungHargaPerMalam() sesuai tipe kamar nyata
+        // Runtime polymorphism: memanggil override hitungHargaPerMalam() sesuai tipe kamar
         return kamar.hitungHargaPerMalam() * hitungJumlahMalam();
     }
 
@@ -91,7 +91,6 @@ public class Reservasi implements Billable {
         if (pembayaran != null) {
             throw new HotelException("Reservasi " + kodeReservasi + " sudah lunas.");
         }
-        // Composition: objek Pembayaran diciptakan langsung di dalam Reservasi
         Pembayaran bukti = new Pembayaran(idPembayaran, kodeReservasi, metode, hitungTotalBiaya(), nominalBayar);
         this.pembayaran = bukti;
         if (STATUS_MENUNGGU.equals(status)) {
@@ -102,7 +101,7 @@ public class Reservasi implements Billable {
 
     public void checkIn() throws HotelException {
         if (!STATUS_TERKONFIRMASI.equals(status)) {
-            throw new HotelException("Check-in hanya bisa dilakukan untuk reservasi berstatus Terkonfirmasi (sudah lunas).");
+            throw new HotelException("Check-in hanya untuk reservasi berstatus Terkonfirmasi (sudah lunas).");
         }
         this.status = STATUS_CHECK_IN;
         kamar.tandaiTerisi();
@@ -110,7 +109,7 @@ public class Reservasi implements Billable {
 
     public void checkOut() throws HotelException {
         if (!STATUS_CHECK_IN.equals(status)) {
-            throw new HotelException("Check-out hanya bisa dilakukan untuk tamu yang sedang Check-In.");
+            throw new HotelException("Check-out hanya untuk tamu yang sedang Check-In.");
         }
         this.status = STATUS_CHECK_OUT;
         kamar.tandaiTersedia();

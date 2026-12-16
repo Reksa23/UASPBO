@@ -1,10 +1,9 @@
-package com.hotelreservation.model;
+package model;
 
-import com.hotelreservation.exception.HotelException;
+import exception.HotelException;
 
 /**
- * Abstract class induk untuk seluruh tipe kamar hotel (Soal 2a & 2b).
- * Menyediakan enkapsulasi atribut umum dan kontrak polimorfik tarif/fasilitas.
+ * Abstract class induk seluruh tipe kamar hotel (Soal 2a & 2b).
  */
 public abstract class Kamar {
 
