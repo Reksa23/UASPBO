@@ -1,18 +1,23 @@
 package com.hotelreservation.model;
 
-import com.hotelreservation.exception.KamarTidakTersediaException;
-import com.hotelreservation.exception.PembayaranGagalException;
-import com.hotelreservation.exception.ValidasiInputException;
+import com.hotelreservation.exception.HotelException;
 
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
-import java.util.Objects;
 
 /**
- * Transaksi reservasi kamar yang menghubungkan Tamu dan Kamar (Association),
- * memiliki Pembayaran (Composition 0..1), serta mengimplementasikan Billable.
+ * Entitas Reservasi:
+ * - Realization: implements Billable
+ * - Association: merujuk ke Tamu & Kamar
+ * - Composition: menciptakan dan memiliki Pembayaran
  */
 public class Reservasi implements Billable {
+
+    public static final String STATUS_MENUNGGU = "Menunggu Bayar";
+    public static final String STATUS_TERKONFIRMASI = "Terkonfirmasi";
+    public static final String STATUS_CHECK_IN = "Check-In";
+    public static final String STATUS_CHECK_OUT = "Check-Out";
+    public static final String STATUS_DIBATALKAN = "Dibatalkan";
 
     private final String kodeReservasi;
     private final Tamu tamu;
@@ -20,7 +25,7 @@ public class Reservasi implements Billable {
     private final LocalDate tanggalCheckIn;
     private final LocalDate tanggalCheckOut;
     private final int jumlahTamu;
-    private StatusReservasi status;
+    private String status;
     private Pembayaran pembayaran;
 
     public Reservasi(
@@ -29,47 +34,36 @@ public class Reservasi implements Billable {
             Kamar kamar,
             LocalDate tanggalCheckIn,
             LocalDate tanggalCheckOut,
-            int jumlahTamu) throws ValidasiInputException {
-        if (kodeReservasi == null || kodeReservasi.isBlank()) {
-            throw new ValidasiInputException("Kode reservasi wajib diisi.");
-        }
-        if (tamu == null || kamar == null) {
-            throw new ValidasiInputException("Tamu dan kamar wajib dipilih.");
+            int jumlahTamu) throws HotelException {
+        if (kodeReservasi == null || kodeReservasi.isBlank() || tamu == null || kamar == null) {
+            throw new HotelException("Kode reservasi, tamu, dan kamar wajib diisi.");
         }
         if (tanggalCheckIn == null || tanggalCheckOut == null || !tanggalCheckOut.isAfter(tanggalCheckIn)) {
-            throw new ValidasiInputException("Tanggal check-out harus setelah tanggal check-in.");
+            throw new HotelException("Tanggal check-out harus setelah check-in.");
         }
-        if (jumlahTamu <= 0) {
-            throw new ValidasiInputException("Jumlah tamu minimal 1 orang.");
+        if (jumlahTamu < 1 || jumlahTamu > kamar.getKapasitas()) {
+            throw new HotelException("Jumlah tamu harus antara 1 s.d. " + kamar.getKapasitas() + " orang.");
         }
-        if (jumlahTamu > kamar.getKapasitas()) {
-            throw new ValidasiInputException(String.format(
-                    "Jumlah tamu (%d) melebihi kapasitas kamar %s (%d orang).",
-                    jumlahTamu, kamar.getNomorKamar(), kamar.getKapasitas()));
-        }
-
         this.kodeReservasi = kodeReservasi.trim();
         this.tamu = tamu;
         this.kamar = kamar;
         this.tanggalCheckIn = tanggalCheckIn;
         this.tanggalCheckOut = tanggalCheckOut;
         this.jumlahTamu = jumlahTamu;
-        this.status = StatusReservasi.MENUNGGU_PEMBAYARAN;
+        this.status = STATUS_MENUNGGU;
     }
 
     public long hitungJumlahMalam() {
         return ChronoUnit.DAYS.between(tanggalCheckIn, tanggalCheckOut);
     }
 
-    /**
-     * Memanggil hitungHargaPerMalam() secara polimorfik ke KamarStandard atau KamarSuite.
-     */
     public double hitungBiayaKamar() {
+        // Runtime polymorphism: memanggil override hitungHargaPerMalam() sesuai tipe kamar nyata
         return kamar.hitungHargaPerMalam() * hitungJumlahMalam();
     }
 
     public double hitungDiskon() {
-        return Math.round(hitungBiayaKamar() * tamu.getDiskonMember());
+        return hitungBiayaKamar() * tamu.getDiskonMember();
     }
 
     @Override
@@ -79,64 +73,54 @@ public class Reservasi implements Billable {
 
     @Override
     public String getDeskripsiTagihan() {
-        return String.format("%s - Kamar %s (%s) x %d malam",
-                kodeReservasi, kamar.getNomorKamar(), kamar.getTipeKamar(), hitungJumlahMalam());
+        return "Kamar " + kamar.getNomorKamar() + " (" + kamar.getTipeKamar() + ") x " + hitungJumlahMalam() + " malam";
     }
 
-    /**
-     * Menciptakan objek Pembayaran yang siklus hidupnya terikat pada Reservasi (Composition).
-     */
-    public Pembayaran prosesPembayaran(String idPembayaran, MetodePembayaran metode, double nominalBayar)
-            throws PembayaranGagalException {
-        if (status == StatusReservasi.DIBATALKAN || status == StatusReservasi.CHECK_OUT) {
-            throw new PembayaranGagalException(
-                    "Tidak dapat membayar reservasi berstatus " + status.getLabel() + ".");
+    public boolean isBentrokDengan(LocalDate checkInBaru, LocalDate checkOutBaru) {
+        if (STATUS_CHECK_OUT.equals(status) || STATUS_DIBATALKAN.equals(status)) {
+            return false;
         }
-        if (pembayaran != null && pembayaran.isLunas()) {
-            throw new PembayaranGagalException(
-                    "Reservasi " + kodeReservasi + " sudah dibayar lunas.");
+        return checkInBaru.isBefore(tanggalCheckOut) && checkOutBaru.isAfter(tanggalCheckIn);
+    }
+
+    public Pembayaran prosesPembayaran(String idPembayaran, String metode, double nominalBayar)
+            throws HotelException {
+        if (STATUS_DIBATALKAN.equals(status)) {
+            throw new HotelException("Reservasi yang sudah dibatalkan tidak dapat dibayar.");
         }
+        if (pembayaran != null) {
+            throw new HotelException("Reservasi " + kodeReservasi + " sudah lunas.");
+        }
+        // Composition: objek Pembayaran diciptakan langsung di dalam Reservasi
         Pembayaran bukti = new Pembayaran(idPembayaran, kodeReservasi, metode, hitungTotalBiaya(), nominalBayar);
         this.pembayaran = bukti;
-        if (status == StatusReservasi.MENUNGGU_PEMBAYARAN) {
-            this.status = StatusReservasi.TERKONFIRMASI;
+        if (STATUS_MENUNGGU.equals(status)) {
+            this.status = STATUS_TERKONFIRMASI;
         }
         return bukti;
     }
 
-    public void checkIn() throws KamarTidakTersediaException {
-        if (status != StatusReservasi.TERKONFIRMASI) {
-            throw new KamarTidakTersediaException(
-                    "Check-In hanya bisa dilakukan jika status Terkonfirmasi (saat ini: "
-                            + status.getLabel() + ").");
+    public void checkIn() throws HotelException {
+        if (!STATUS_TERKONFIRMASI.equals(status)) {
+            throw new HotelException("Check-in hanya bisa dilakukan untuk reservasi berstatus Terkonfirmasi (sudah lunas).");
         }
+        this.status = STATUS_CHECK_IN;
         kamar.tandaiTerisi();
-        this.status = StatusReservasi.CHECK_IN;
     }
 
-    public void checkOut() throws KamarTidakTersediaException {
-        if (status != StatusReservasi.CHECK_IN) {
-            throw new KamarTidakTersediaException(
-                    "Check-Out hanya bisa dilakukan jika status Check-In (saat ini: "
-                            + status.getLabel() + ").");
+    public void checkOut() throws HotelException {
+        if (!STATUS_CHECK_IN.equals(status)) {
+            throw new HotelException("Check-out hanya bisa dilakukan untuk tamu yang sedang Check-In.");
         }
+        this.status = STATUS_CHECK_OUT;
         kamar.tandaiTersedia();
-        this.status = StatusReservasi.CHECK_OUT;
     }
 
-    public void batalkan() throws KamarTidakTersediaException {
-        if (status != StatusReservasi.MENUNGGU_PEMBAYARAN && status != StatusReservasi.TERKONFIRMASI) {
-            throw new KamarTidakTersediaException(
-                    "Reservasi berstatus " + status.getLabel() + " tidak dapat dibatalkan.");
+    public void batalkan() throws HotelException {
+        if (STATUS_CHECK_IN.equals(status) || STATUS_CHECK_OUT.equals(status) || STATUS_DIBATALKAN.equals(status)) {
+            throw new HotelException("Reservasi berstatus '" + status + "' tidak dapat dibatalkan.");
         }
-        this.status = StatusReservasi.DIBATALKAN;
-    }
-
-    public boolean isBentrokDengan(LocalDate checkInBaru, LocalDate checkOutBaru) {
-        if (status == StatusReservasi.DIBATALKAN || status == StatusReservasi.CHECK_OUT) {
-            return false;
-        }
-        return checkInBaru.isBefore(tanggalCheckOut) && checkOutBaru.isAfter(tanggalCheckIn);
+        this.status = STATUS_DIBATALKAN;
     }
 
     public String getKodeReservasi() {
@@ -163,7 +147,7 @@ public class Reservasi implements Billable {
         return jumlahTamu;
     }
 
-    public StatusReservasi getStatus() {
+    public String getStatus() {
         return status;
     }
 
@@ -172,25 +156,7 @@ public class Reservasi implements Billable {
     }
 
     @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof Reservasi other)) {
-            return false;
-        }
-        return Objects.equals(kodeReservasi, other.kodeReservasi);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(kodeReservasi);
-    }
-
-    @Override
     public String toString() {
-        return String.format("%s | %s | Kamar %s (%s s.d. %s) [%s]",
-                kodeReservasi, tamu.getNama(), kamar.getNomorKamar(),
-                tanggalCheckIn, tanggalCheckOut, status.getLabel());
+        return kodeReservasi + " - " + tamu.getNama() + " (Kamar " + kamar.getNomorKamar() + ")";
     }
 }

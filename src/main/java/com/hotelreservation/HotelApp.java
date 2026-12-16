@@ -3,290 +3,108 @@ package com.hotelreservation;
 import atlantafx.base.theme.CupertinoLight;
 
 import com.hotelreservation.model.Hotel;
-import com.hotelreservation.repository.HotelRepository;
-import com.hotelreservation.repository.InMemoryHotelRepository;
 import com.hotelreservation.service.HotelService;
-import com.hotelreservation.view.DashboardPanel;
-import com.hotelreservation.view.KamarPanel;
-import com.hotelreservation.view.PembayaranPanel;
-import com.hotelreservation.view.ReservasiPanel;
-import com.hotelreservation.view.TamuPanel;
-import com.hotelreservation.view.UiHelper;
+import com.hotelreservation.view.KamarView;
+import com.hotelreservation.view.ReservasiView;
+import com.hotelreservation.view.TamuView;
 
 import javafx.application.Application;
 import javafx.geometry.Insets;
-import javafx.geometry.Pos;
-import javafx.scene.Node;
 import javafx.scene.Scene;
-import javafx.scene.control.Button;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Label;
-import javafx.scene.control.ProgressBar;
-import javafx.scene.input.KeyCode;
-import javafx.scene.input.KeyEvent;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.layout.BorderPane;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Pane;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.shape.Rectangle;
 import javafx.stage.Stage;
 
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.List;
+import java.text.NumberFormat;
 import java.util.Locale;
 
 /**
- * Titik awal aplikasi JavaFX modern (Modern Clean Light — CupertinoLight + Airbnb/macOS style):
- * merakit Hotel, Repository, Service (DIP), overlay Modal & Toast in-app, serta shell 5 layar.
+ * Titik masuk GUI JavaFX (polos & sederhana dengan tema CupertinoLight dan 3 Tab utama).
  */
 public class HotelApp extends Application {
 
+    private static final Locale ID_LOCALE = Locale.forLanguageTag("id-ID");
+
     private HotelService service;
-    private Stage primaryStage;
-    private StackPane pageHost;
-    private VBox headerTitleBox;
-    private Label lblHeaderJudul;
-    private Label lblHeaderSub;
-    private Label lblWidgetOkupansi;
-    private Label lblWidgetNote;
-    private ProgressBar pbSidebarOkupansi;
-
-    private DashboardPanel dashboardPanel;
-    private KamarPanel kamarPanel;
-    private TamuPanel tamuPanel;
-    private ReservasiPanel reservasiPanel;
-    private PembayaranPanel pembayaranPanel;
-
-    private List<Button> navButtons;
-    private String halamanAktif = "dashboard";
+    private Label lblRingkasan;
 
     @Override
-    public void start(Stage stage) throws Exception {
-        this.primaryStage = stage;
+    public void start(Stage stage) {
         Application.setUserAgentStylesheet(new CupertinoLight().getUserAgentStylesheet());
 
         Hotel hotel = new Hotel("Grand Nusantara Hotel", "Jl. Jenderal Sudirman No. 88, Jakarta");
-        HotelRepository repository = new InMemoryHotelRepository();
-        this.service = new HotelService(hotel, repository);
+        this.service = new HotelService(hotel);
         this.service.muatDataAwal();
 
-        Runnable onDataChanged = this::perbaruiWidgetSidebar;
-        this.dashboardPanel = new DashboardPanel(service, this::tampilkanHalaman);
-        this.kamarPanel = new KamarPanel(service, onDataChanged);
-        this.tamuPanel = new TamuPanel(service, onDataChanged);
-        this.reservasiPanel = new ReservasiPanel(service, onDataChanged);
-        this.pembayaranPanel = new PembayaranPanel(service, onDataChanged);
+        Label lblJudul = new Label(hotel.getNamaHotel() + " — Sistem Reservasi Hotel");
+        lblJudul.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+        this.lblRingkasan = new Label();
+        this.lblRingkasan.setStyle("-fx-text-fill: #4B5563;");
 
-        VBox sidebar = buatSidebar();
-        HBox topBar = buatTopHeader();
+        VBox header = new VBox(4, lblJudul, lblRingkasan);
+        header.setPadding(new Insets(12, 16, 10, 16));
+        header.setStyle("-fx-background-color: #FFFFFF; -fx-border-color: #E5E7EB; -fx-border-width: 0 0 1 0;");
 
-        this.pageHost = new StackPane();
-        Rectangle clip = new Rectangle();
-        clip.widthProperty().bind(pageHost.widthProperty());
-        clip.heightProperty().bind(pageHost.heightProperty());
-        pageHost.setClip(clip);
+        KamarView kamarView = new KamarView(service, this::perbaruiRingkasan);
+        TamuView tamuView = new TamuView(service, this::perbaruiRingkasan);
+        ReservasiView reservasiView = new ReservasiView(service, this::perbaruiRingkasan);
 
-        BorderPane contentShell = new BorderPane();
-        contentShell.setTop(topBar);
-        contentShell.setCenter(pageHost);
+        Tab tabKamar = new Tab("Data Kamar", kamarView);
+        tabKamar.setClosable(false);
+        Tab tabTamu = new Tab("Data Tamu", tamuView);
+        tabTamu.setClosable(false);
+        Tab tabReservasi = new Tab("Reservasi & Pembayaran", reservasiView);
+        tabReservasi.setClosable(false);
 
-        BorderPane appShell = new BorderPane();
-        appShell.setLeft(sidebar);
-        appShell.setCenter(contentShell);
-
-        StackPane modalHost = new StackPane();
-        modalHost.getStyleClass().add("modal-backdrop");
-        modalHost.setVisible(false);
-        modalHost.setManaged(false);
-
-        VBox toastHost = new VBox(10);
-        toastHost.setAlignment(Pos.TOP_RIGHT);
-        toastHost.setPickOnBounds(false);
-        toastHost.setMaxWidth(380);
-        toastHost.setMaxHeight(Region.USE_PREF_SIZE);
-        toastHost.setPadding(new Insets(18, 22, 0, 0));
-        StackPane.setAlignment(toastHost, Pos.TOP_RIGHT);
-
-        UiHelper.initOverlay(modalHost, toastHost);
-
-        StackPane rootStack = new StackPane(appShell, modalHost, toastHost);
-
-        tampilkanHalaman("dashboard");
-        perbaruiWidgetSidebar();
-
-        Scene scene = new Scene(rootStack, 1260, 790);
-        scene.getStylesheets().add(
-                UiHelper.class.getResource("/com/hotelreservation/css/style.css").toExternalForm());
-        scene.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
-            if (e.getCode() == KeyCode.F11) {
-                toggleFullscreen();
-                e.consume();
-            }
+        TabPane tabPane = new TabPane(tabKamar, tabTamu, tabReservasi);
+        tabPane.getSelectionModel().selectedItemProperty().addListener((obs, lama, baru) -> {
+            if (baru == tabKamar) kamarView.refresh();
+            else if (baru == tabTamu) tamuView.refresh();
+            else if (baru == tabReservasi) reservasiView.refresh();
         });
 
+        BorderPane root = new BorderPane();
+        root.setTop(header);
+        root.setCenter(tabPane);
+
+        perbaruiRingkasan();
+
+        Scene scene = new Scene(root, 1040, 680);
         stage.setTitle(hotel.getNamaHotel() + " — Sistem Reservasi Hotel");
-        stage.setFullScreenExitHint("Tekan ESC atau F11 untuk keluar dari mode layar penuh");
-        stage.setMinWidth(1060);
-        stage.setMinHeight(700);
         stage.setScene(scene);
         stage.centerOnScreen();
         stage.show();
-
-        UiHelper.animasiSorot(appShell);
     }
 
-    private VBox buatSidebar() {
-        StackPane emblem = new StackPane(UiHelper.buatIkon(UiHelper.ICON_CROWN, 18));
-        emblem.getStyleClass().add("brand-emblem");
-        Label brandTitle = new Label("Grand Nusantara");
-        brandTitle.getStyleClass().add("brand-title");
-        Label brandSub = new Label("Boutique Hotel Suite");
-        brandSub.getStyleClass().add("brand-subtitle");
-
-        HBox brandCard = new HBox(11, emblem, new VBox(1, brandTitle, brandSub));
-        brandCard.setAlignment(Pos.CENTER_LEFT);
-        brandCard.getStyleClass().add("brand-card");
-
-        Label menuLabel = new Label("NAVIGASI");
-        menuLabel.getStyleClass().add("sidebar-section");
-
-        Button btnDashboard = buatTombolNav("Ringkasan", UiHelper.ICON_DASHBOARD, "dashboard");
-        Button btnKamar = buatTombolNav("Kamar Hotel", UiHelper.ICON_KAMAR, "kamar");
-        Button btnTamu = buatTombolNav("Direktori Tamu", UiHelper.ICON_TAMU, "tamu");
-        Button btnReservasi = buatTombolNav("Reservasi", UiHelper.ICON_RESERVASI, "reservasi");
-        Button btnPembayaran = buatTombolNav("Pembayaran", UiHelper.ICON_PEMBAYARAN, "pembayaran");
-        this.navButtons = List.of(btnDashboard, btnKamar, btnTamu, btnReservasi, btnPembayaran);
-
-        VBox navList = new VBox(5, btnDashboard, btnKamar, btnTamu, btnReservasi, btnPembayaran);
-
-        Region spacer = new Region();
-        VBox.setVgrow(spacer, Priority.ALWAYS);
-
-        Label widgetJudul = new Label("OKUPANSI HOTEL");
-        widgetJudul.getStyleClass().add("sidebar-widget-title");
-        this.lblWidgetOkupansi = new Label("0.0%");
-        this.lblWidgetOkupansi.getStyleClass().add("sidebar-widget-pct");
-        this.pbSidebarOkupansi = new ProgressBar(0);
-        this.pbSidebarOkupansi.getStyleClass().add("gold-progress");
-        this.pbSidebarOkupansi.setMaxWidth(Double.MAX_VALUE);
-        this.pbSidebarOkupansi.setPrefHeight(6);
-        this.lblWidgetNote = new Label();
-        this.lblWidgetNote.getStyleClass().add("sidebar-widget-note");
-        VBox widget = new VBox(7, widgetJudul, lblWidgetOkupansi, pbSidebarOkupansi, lblWidgetNote);
-        widget.getStyleClass().add("sidebar-widget");
-
-        VBox sidebar = new VBox(12, brandCard, menuLabel, navList, spacer, widget);
-        sidebar.getStyleClass().add("sidebar");
-        sidebar.setPrefWidth(248);
-        sidebar.setMinWidth(248);
-        return sidebar;
-    }
-
-    private Button buatTombolNav(String teks, String iconPath, String kunciHalaman) {
-        Button btn = new Button(teks);
-        btn.setGraphic(UiHelper.buatIkon(iconPath, 16));
-        btn.setGraphicTextGap(12);
-        btn.setUserData(kunciHalaman);
-        btn.setMaxWidth(Double.MAX_VALUE);
-        btn.getStyleClass().add("nav-pill");
-        btn.setOnAction(e -> tampilkanHalaman(kunciHalaman));
-        UiHelper.pasangEfekNav(btn);
-        return btn;
-    }
-
-    private HBox buatTopHeader() {
-        this.lblHeaderJudul = new Label("Ringkasan");
-        this.lblHeaderJudul.getStyleClass().add("header-title");
-        this.lblHeaderSub = new Label("Pantau operasional hotel hari ini");
-        this.lblHeaderSub.getStyleClass().add("header-subtitle");
-        this.headerTitleBox = new VBox(2, lblHeaderJudul, lblHeaderSub);
-
-        DateTimeFormatter fmt = DateTimeFormatter.ofPattern("EEEE, dd MMMM yyyy", Locale.forLanguageTag("id-ID"));
-        Label lblTanggal = new Label(LocalDate.now().format(fmt));
-        lblTanggal.getStyleClass().add("date-chip");
-
-        Button btnRefresh = UiHelper.buatTombol("Segarkan", "btn-outline", UiHelper.ICON_REFRESH,
-                () -> tampilkanHalaman(halamanAktif));
-
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        HBox header = new HBox(12, headerTitleBox, spacer, lblTanggal, btnRefresh);
-        header.setAlignment(Pos.CENTER_LEFT);
-        header.getStyleClass().add("top-bar");
-        return header;
-    }
-
-    private void tampilkanHalaman(String kunci) {
-        this.halamanAktif = kunci;
-        UiHelper.tutupModal();
-        Node panel;
-        switch (kunci) {
-            case "kamar" -> {
-                kamarPanel.refresh();
-                panel = kamarPanel;
-                lblHeaderJudul.setText("Kamar Hotel");
-                lblHeaderSub.setText("Kelola kamar Standard & Suite, fasilitas, serta tarif per malam");
-            }
-            case "tamu" -> {
-                tamuPanel.refresh();
-                panel = tamuPanel;
-                lblHeaderJudul.setText("Direktori Tamu");
-                lblHeaderSub.setText("Profil tamu terdaftar dan pengelolaan keanggotaan Reguler / Member / VIP");
-            }
-            case "reservasi" -> {
-                reservasiPanel.refresh();
-                panel = reservasiPanel;
-                lblHeaderJudul.setText("Reservasi Kamar");
-                lblHeaderSub.setText("Pemesanan kamar bebas bentrok, check-in, check-out, dan pembatalan");
-            }
-            case "pembayaran" -> {
-                pembayaranPanel.refresh();
-                panel = pembayaranPanel;
-                lblHeaderJudul.setText("Pembayaran & Invoice");
-                lblHeaderSub.setText("Proses pelunasan tagihan reservasi dan cetak kwitansi resmi");
-            }
-            default -> {
-                dashboardPanel.refresh();
-                panel = dashboardPanel;
-                lblHeaderJudul.setText("Ringkasan Operasional");
-                lblHeaderSub.setText("Ikhtisar okupansi, ketersediaan kamar, dan reservasi terkini");
-            }
-        }
-
-        pageHost.getChildren().setAll(panel);
-        UiHelper.animasiSorot(headerTitleBox);
-        UiHelper.animasiMasukHalaman(panel);
-        if (panel instanceof Pane pane) {
-            UiHelper.animasiStagger(pane.getChildren(), 55);
-        }
-
-        perbaruiWidgetSidebar();
-
-        for (Button btn : navButtons) {
-            btn.getStyleClass().remove("nav-pill-active");
-            if (kunci.equals(btn.getUserData())) {
-                btn.getStyleClass().add("nav-pill-active");
-            }
-        }
-    }
-
-    public void toggleFullscreen() {
-        if (primaryStage != null) {
-            primaryStage.setFullScreen(!primaryStage.isFullScreen());
-        }
-    }
-
-    private void perbaruiWidgetSidebar() {
+    private void perbaruiRingkasan() {
+        int totalKamar = service.ambilSemuaKamar().size();
+        int tersedia = service.getHotel().cariKamarTersedia().size();
         double okupansi = service.getHotel().hitungOkupansi();
-        int tersedia = service.hitungJumlahKamarTersedia();
-        int total = service.ambilSemuaKamar().size();
-        lblWidgetOkupansi.setText(String.format("%.1f%%", okupansi));
-        UiHelper.animasiProgress(pbSidebarOkupansi, okupansi / 100.0);
-        lblWidgetNote.setText(tersedia + " dari " + total + " kamar tersedia");
+        lblRingkasan.setText(String.format(
+                "Total Kamar: %d  |  Tersedia: %d  |  Okupansi: %.1f%%  |  Pendapatan Lunas: %s",
+                totalKamar, tersedia, okupansi, rupiah(service.hitungTotalPendapatan())));
+    }
+
+    public static void tampilkanInfo(String pesan) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION, pesan);
+        alert.setHeaderText("Informasi");
+        alert.showAndWait();
+    }
+
+    public static void tampilkanError(String pesan) {
+        Alert alert = new Alert(Alert.AlertType.WARNING, pesan);
+        alert.setHeaderText("Periksa Data / Aturan Bisnis");
+        alert.showAndWait();
+    }
+
+    public static String rupiah(double nilai) {
+        NumberFormat idr = NumberFormat.getCurrencyInstance(ID_LOCALE);
+        idr.setMaximumFractionDigits(0);
+        return idr.format(nilai);
     }
 
     public static void main(String[] args) {

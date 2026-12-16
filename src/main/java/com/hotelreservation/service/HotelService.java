@@ -1,550 +1,245 @@
 package com.hotelreservation.service;
 
-import com.hotelreservation.exception.KamarTidakTersediaException;
-import com.hotelreservation.exception.PembayaranGagalException;
-import com.hotelreservation.exception.ValidasiInputException;
+import com.hotelreservation.exception.HotelException;
 import com.hotelreservation.model.Hotel;
 import com.hotelreservation.model.Kamar;
 import com.hotelreservation.model.KamarStandard;
 import com.hotelreservation.model.KamarSuite;
-import com.hotelreservation.model.MetodePembayaran;
 import com.hotelreservation.model.Pembayaran;
 import com.hotelreservation.model.Reservasi;
-import com.hotelreservation.model.StatusKamar;
-import com.hotelreservation.model.StatusReservasi;
 import com.hotelreservation.model.Tamu;
-import com.hotelreservation.model.TipeMember;
-import com.hotelreservation.repository.HotelRepository;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
-import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Set;
+import java.util.Map;
 
 /**
- * Service utama yang mengorkestrasi seluruh logika bisnis hotel, tamu, reservasi,
- * dan pembayaran sehingga controller GUI bebas dari logika bisnis (SRP & DIP).
+ * Service utama yang menyimpan koleksi data (Java Collection Framework)
+ * dan menjalankan seluruh logika bisnis agar kode GUI bebas dari aturan bisnis (SRP & OCP).
  */
 public class HotelService {
 
     private final Hotel hotel;
-    private final HotelRepository repository;
+    private final Map<String, Kamar> dataKamar = new LinkedHashMap<>();
+    private final Map<String, Tamu> dataTamu = new LinkedHashMap<>();
+    private final Map<String, Reservasi> dataReservasi = new LinkedHashMap<>();
+
     private int counterTamu = 1;
     private int counterReservasi = 1;
     private int counterPembayaran = 1;
 
-    public HotelService(Hotel hotel, HotelRepository repository) {
+    public HotelService(Hotel hotel) {
         this.hotel = hotel;
-        this.repository = repository;
     }
 
-    /**
-     * Mengisi data awal untuk demonstrasi aplikasi (6 kamar, 4 tamu, 3 reservasi).
-     */
     public void muatDataAwal() {
         try {
-            tambahKamar(new KamarStandard("101", "Nusantara Cozy Standard", 1, 450_000, 2, false, KamarStandard.fasilitasDefault()));
-            tambahKamar(new KamarStandard("102", "Garden View Standard", 1, 450_000, 2, true, KamarStandard.fasilitasDefault()));
-            tambahKamar(new KamarStandard("103", "City Comfort Standard", 1, 475_000, 2, true, KamarStandard.fasilitasDefault()));
-            tambahKamar(new KamarSuite("201", "Grand Heritage Suite", 2, 1_100_000, 4, 150_000, true, KamarSuite.fasilitasDefault()));
-            tambahKamar(new KamarSuite("202", "Royal Panorama Suite", 2, 1_100_000, 4, 150_000, true, KamarSuite.fasilitasDefault()));
-            tambahKamar(new KamarSuite("203", "Executive Terrace Suite", 2, 1_050_000, 4, 100_000, false, KamarSuite.fasilitasDefault()));
+            tambahKamarStandard("101", 1, 450_000, 2, false);
+            tambahKamarStandard("102", 1, 450_000, 2, true);
+            tambahKamarStandard("103", 1, 475_000, 2, true);
+            tambahKamarSuite("201", 2, 1_100_000, 4, 150_000, true);
+            tambahKamarSuite("202", 2, 1_100_000, 4, 150_000, true);
+            tambahKamarSuite("203", 2, 1_050_000, 4, 100_000, false);
 
-            Tamu tamu1 = daftarTamu("Reksa Mustofa", "3174011205060001", "reksa.mustofa@mail.com", "081288001101", TipeMember.VIP);
-            Tamu tamu2 = daftarTamu("Anargya Raffa Bumi Natara", "3174022308060002", "anargya.raffa@mail.com", "081288002202", TipeMember.REGULER);
-            Tamu tamu3 = daftarTamu("Rasya Aldrinov Aqil", "3275031401060003", "rasya.aldrinov@mail.com", "085688003303", TipeMember.MEMBER);
-            daftarTamu("Wildan Muttaqin Wijaya", "3171040511060004", "wildan.muttaqin@mail.com", "087888004404", TipeMember.VIP);
+            Tamu tamu1 = daftarTamu("Reksa Mustofa", "3174011205060001", "reksa.mustofa@mail.com", Tamu.MEMBER_VIP);
+            Tamu tamu2 = daftarTamu("Anargya Raffa Bumi Natara", "3174022308060002", "anargya.raffa@mail.com", Tamu.MEMBER_REGULER);
+            Tamu tamu3 = daftarTamu("Rasya Aldrinov Aqil", "3275031401060003", "rasya.aldrinov@mail.com", Tamu.MEMBER_MEMBER);
+            daftarTamu("Wildan Muttaqin Wijaya", "3171040511060004", "wildan.muttaqin@mail.com", Tamu.MEMBER_VIP);
 
             LocalDate hariIni = LocalDate.now();
-            // RSV-001: Suite 201 — sudah lunas & Check-In (siap demo Check-Out & lihat kwitansi)
-            Reservasi rsv1 = buatReservasi(tamu1.getIdTamu(), "201", hariIni, hariIni.plusDays(2), 2);
-            double tagihanRsv1 = hitungEstimasiTotalBayar(rsv1.getKodeReservasi(), MetodePembayaran.KARTU_KREDIT);
-            prosesPembayaran(rsv1.getKodeReservasi(), MetodePembayaran.KARTU_KREDIT, tagihanRsv1);
-            lakukanCheckIn(rsv1.getKodeReservasi());
+            Reservasi r1 = buatReservasi(tamu1.getIdTamu(), "201", hariIni, hariIni.plusDays(2), 2);
+            prosesPembayaran(r1.getKodeReservasi(), Pembayaran.METODE_KARTU,
+                    hitungTotalDenganAdmin(r1.getKodeReservasi(), Pembayaran.METODE_KARTU));
+            lakukanCheckIn(r1.getKodeReservasi());
 
-            // RSV-002: Standard 102 — Menunggu Pembayaran (siap demo proses Pembayaran)
             buatReservasi(tamu2.getIdTamu(), "102", hariIni.plusDays(1), hariIni.plusDays(3), 1);
 
-            // RSV-003: Suite 202 — sudah lunas & Terkonfirmasi (siap demo Check-In langsung)
-            Reservasi rsv3 = buatReservasi(tamu3.getIdTamu(), "202", hariIni, hariIni.plusDays(3), 2);
-            double tagihanRsv3 = hitungEstimasiTotalBayar(rsv3.getKodeReservasi(), MetodePembayaran.TRANSFER_BANK);
-            prosesPembayaran(rsv3.getKodeReservasi(), MetodePembayaran.TRANSFER_BANK, tagihanRsv3);
-        } catch (ValidasiInputException | KamarTidakTersediaException | PembayaranGagalException e) {
+            Reservasi r3 = buatReservasi(tamu3.getIdTamu(), "202", hariIni, hariIni.plusDays(3), 2);
+            prosesPembayaran(r3.getKodeReservasi(), Pembayaran.METODE_TRANSFER,
+                    hitungTotalDenganAdmin(r3.getKodeReservasi(), Pembayaran.METODE_TRANSFER));
+        } catch (HotelException e) {
             throw new IllegalStateException("Gagal memuat data awal: " + e.getMessage(), e);
         }
     }
 
-    // ================= MANAJEMEN KAMAR =================
-
-    public void tambahKamar(Kamar kamar) throws ValidasiInputException, KamarTidakTersediaException {
-        if (kamar == null) {
-            throw new ValidasiInputException("Data kamar tidak boleh null.");
-        }
-        if (repository.cariKamar(kamar.getNomorKamar()).isPresent()) {
-            throw new KamarTidakTersediaException(
-                    "Nomor kamar " + kamar.getNomorKamar() + " sudah terdaftar.");
-        }
-        hotel.tambahKamar(kamar);
-        repository.simpanKamar(kamar);
-    }
+    // ================= KAMAR =================
 
     public Kamar tambahKamarStandard(String nomor, int lantai, double hargaDasar, int kapasitas, boolean sarapan)
-            throws ValidasiInputException, KamarTidakTersediaException {
-        return tambahKamarStandard(
-                nomor,
-                (nomor == null || nomor.isBlank()) ? "" : "Standard " + nomor.trim(),
-                lantai,
-                hargaDasar,
-                kapasitas,
-                sarapan,
-                KamarStandard.fasilitasDefault());
-    }
-
-    public Kamar tambahKamarStandard(
-            String nomor,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            boolean sarapan,
-            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
-        return tambahKamarStandard(nomor, namaKamar, lantai, hargaDasar, kapasitas, sarapan, false, fasilitas);
-    }
-
-    public Kamar tambahKamarStandard(
-            String nomor,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            boolean sarapan,
-            boolean loungeVip,
-            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
-        Kamar kamar = new KamarStandard(nomor, namaKamar, lantai, hargaDasar, kapasitas, sarapan, loungeVip, fasilitas);
-        tambahKamar(kamar);
+            throws HotelException {
+        Kamar kamar = new KamarStandard(nomor, lantai, hargaDasar, kapasitas, sarapan);
+        simpanKamarBaru(kamar);
         return kamar;
     }
 
     public Kamar tambahKamarSuite(String nomor, int lantai, double hargaDasar, int kapasitas,
-                                  double biayaButler, boolean loungeVip)
-            throws ValidasiInputException, KamarTidakTersediaException {
-        return tambahKamarSuite(
-                nomor,
-                (nomor == null || nomor.isBlank()) ? "" : "Suite " + nomor.trim(),
-                lantai,
-                hargaDasar,
-                kapasitas,
-                biayaButler,
-                loungeVip,
-                KamarSuite.fasilitasDefault());
-    }
-
-    public Kamar tambahKamarSuite(
-            String nomor,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            double biayaButler,
-            boolean loungeVip,
-            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
-        return tambahKamarSuite(nomor, namaKamar, lantai, hargaDasar, kapasitas, biayaButler, false, loungeVip, fasilitas);
-    }
-
-    public Kamar tambahKamarSuite(
-            String nomor,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            double biayaButler,
-            boolean sarapan,
-            boolean loungeVip,
-            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
-        Kamar kamar = new KamarSuite(
-                nomor, namaKamar, lantai, hargaDasar, kapasitas, biayaButler, sarapan, loungeVip, fasilitas);
-        tambahKamar(kamar);
+                                  double biayaButler, boolean loungeVip) throws HotelException {
+        Kamar kamar = new KamarSuite(nomor, lantai, hargaDasar, kapasitas, biayaButler, loungeVip);
+        simpanKamarBaru(kamar);
         return kamar;
     }
 
-    /**
-     * Memilih implementasi subclass Kamar berdasarkan tipe kamar (Standard atau Suite).
-     */
-    public Kamar tambahKamarFleksibel(
-            String nomor,
-            String namaKamar,
-            String tipeKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            double biayaTambahan,
-            boolean opsiKhusus,
-            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
-        validasiTeksWajib(tipeKamar, "Tipe kamar");
-        String tipeRapi = tipeKamar.trim();
-        if ("Standard".equalsIgnoreCase(tipeRapi)) {
-            return tambahKamarStandard(nomor, namaKamar, lantai, hargaDasar, kapasitas, opsiKhusus, false, fasilitas);
+    private void simpanKamarBaru(Kamar kamar) throws HotelException {
+        if (dataKamar.containsKey(kamar.getNomorKamar())) {
+            throw new HotelException("Nomor kamar " + kamar.getNomorKamar() + " sudah terdaftar.");
         }
-        if ("Suite".equalsIgnoreCase(tipeRapi)) {
-            return tambahKamarSuite(nomor, namaKamar, lantai, hargaDasar, kapasitas, biayaTambahan, false, opsiKhusus, fasilitas);
-        }
-        throw new ValidasiInputException("Tipe kamar hanya mendukung Standard atau Suite.");
+        hotel.tambahKamar(kamar);
+        dataKamar.put(kamar.getNomorKamar(), kamar);
     }
 
-    /**
-     * Memilih implementasi subclass Kamar (Standard atau Suite) dengan opsi Sarapan Pagi
-     * dan Akses VIP Lounge yang tersedia untuk seluruh tipe kamar.
-     */
-    public Kamar tambahKamarFleksibel(
-            String nomor,
-            String namaKamar,
-            String tipeKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            double biayaTambahan,
-            boolean termasukSarapan,
-            boolean aksesLoungeVIP,
-            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
-        validasiTeksWajib(tipeKamar, "Tipe kamar");
-        String tipeRapi = tipeKamar.trim();
-        if ("Standard".equalsIgnoreCase(tipeRapi)) {
-            return tambahKamarStandard(
-                    nomor, namaKamar, lantai, hargaDasar, kapasitas, termasukSarapan, aksesLoungeVIP, fasilitas);
+    public void hapusKamar(String nomorKamar) throws HotelException {
+        Kamar kamar = dataKamar.get(nomorKamar);
+        if (kamar == null) {
+            throw new HotelException("Kamar " + nomorKamar + " tidak ditemukan.");
         }
-        if ("Suite".equalsIgnoreCase(tipeRapi)) {
-            return tambahKamarSuite(
-                    nomor, namaKamar, lantai, hargaDasar, kapasitas, biayaTambahan, termasukSarapan, aksesLoungeVIP, fasilitas);
+        boolean adaAktif = dataReservasi.values().stream()
+                .filter(r -> r.getKamar().getNomorKamar().equalsIgnoreCase(kamar.getNomorKamar()))
+                .anyMatch(r -> !Reservasi.STATUS_CHECK_OUT.equals(r.getStatus())
+                        && !Reservasi.STATUS_DIBATALKAN.equals(r.getStatus()));
+        if (adaAktif) {
+            throw new HotelException("Kamar " + nomorKamar + " tidak dapat dihapus karena masih punya reservasi aktif.");
         }
-        throw new ValidasiInputException("Tipe kamar hanya mendukung Standard atau Suite.");
-    }
-
-    public double estimasiHargaPerMalam(String tipeKamar, double hargaDasar, double biayaTambahan, boolean opsiKhusus) {
-        String rapi = (tipeKamar == null) ? "" : tipeKamar.trim();
-        boolean sarapan = "Standard".equalsIgnoreCase(rapi) && opsiKhusus;
-        boolean lounge = "Suite".equalsIgnoreCase(rapi) && opsiKhusus;
-        return estimasiHargaPerMalam(tipeKamar, hargaDasar, biayaTambahan, sarapan, lounge);
-    }
-
-    public double estimasiHargaPerMalam(
-            String tipeKamar,
-            double hargaDasar,
-            double biayaTambahan,
-            boolean termasukSarapan,
-            boolean aksesLoungeVIP) {
-        if (hargaDasar <= 0) {
-            return 0.0;
-        }
-        double tambahan = Math.max(0.0, biayaTambahan);
-        double biayaOpsi = (termasukSarapan ? Kamar.BIAYA_SARAPAN : 0.0)
-                + (aksesLoungeVIP ? Kamar.BIAYA_VIP_LOUNGE : 0.0);
-        String rapi = (tipeKamar == null) ? "" : tipeKamar.trim();
-        if ("Standard".equalsIgnoreCase(rapi)) {
-            return hargaDasar + biayaOpsi;
-        }
-        if ("Suite".equalsIgnoreCase(rapi)) {
-            return (hargaDasar * KamarSuite.FAKTOR_SUITE) + tambahan + biayaOpsi;
-        }
-        return 0.0;
-    }
-
-    public List<String> ambilDaftarTipeKamar() {
-        Set<String> tipeUnik = new LinkedHashSet<>();
-        for (Kamar kamar : repository.ambilSemuaKamar()) {
-            tipeUnik.add(kamar.getTipeKamar());
-        }
-        return new ArrayList<>(tipeUnik);
+        hotel.hapusKamar(kamar.getNomorKamar());
+        dataKamar.remove(kamar.getNomorKamar());
     }
 
     public List<Kamar> ambilSemuaKamar() {
-        return repository.ambilSemuaKamar();
+        return new ArrayList<>(dataKamar.values());
     }
 
-    public List<Kamar> cariKamar(String kataKunci, String filterTipe) {
-        String query = (kataKunci == null) ? "" : kataKunci.trim().toLowerCase(Locale.ROOT);
-        boolean filterSemua = (filterTipe == null || filterTipe.isBlank() || "Semua".equalsIgnoreCase(filterTipe));
+    public List<Kamar> cariKamarTersedia(LocalDate checkIn, LocalDate checkOut) throws HotelException {
+        validasiRentangTanggal(checkIn, checkOut);
         List<Kamar> hasil = new ArrayList<>();
-        for (Kamar kamar : repository.ambilSemuaKamar()) {
-            boolean cocokTipe = filterSemua || kamar.getTipeKamar().equalsIgnoreCase(filterTipe);
-            boolean cocokTeks = query.isEmpty()
-                    || kamar.getNomorKamar().toLowerCase(Locale.ROOT).contains(query)
-                    || kamar.getNamaKamar().toLowerCase(Locale.ROOT).contains(query)
-                    || kamar.getTipeKamar().toLowerCase(Locale.ROOT).contains(query)
-                    || String.join(" ", kamar.getFasilitas()).toLowerCase(Locale.ROOT).contains(query);
-            if (cocokTipe && cocokTeks) {
+        for (Kamar kamar : dataKamar.values()) {
+            boolean bentrok = dataReservasi.values().stream()
+                    .filter(r -> r.getKamar().getNomorKamar().equalsIgnoreCase(kamar.getNomorKamar()))
+                    .anyMatch(r -> r.isBentrokDengan(checkIn, checkOut));
+            if (!bentrok) {
                 hasil.add(kamar);
             }
         }
         return hasil;
     }
 
-    public List<Kamar> cariKamarTersedia(LocalDate checkIn, LocalDate checkOut)
-            throws ValidasiInputException {
-        validasiRentangTanggal(checkIn, checkOut);
-        List<Kamar> tersedia = new ArrayList<>();
-        for (Kamar kamar : repository.ambilSemuaKamar()) {
-            boolean bentrok = repository.cariReservasiByKamar(kamar.getNomorKamar()).stream()
-                    .anyMatch(r -> r.isBentrokDengan(checkIn, checkOut));
-            if (!bentrok) {
-                tersedia.add(kamar);
-            }
+    // ================= TAMU =================
+
+    public Tamu daftarTamu(String nama, String nomorKtp, String email, String tipeMember)
+            throws HotelException {
+        if (nomorKtp == null || nomorKtp.isBlank()) {
+            throw new HotelException("Nomor KTP wajib diisi.");
         }
-        return tersedia;
-    }
-
-    public void hapusKamar(String nomorKamar)
-            throws ValidasiInputException, KamarTidakTersediaException {
-        validasiTeksWajib(nomorKamar, "Nomor kamar");
-        Kamar kamar = repository.cariKamar(nomorKamar)
-                .orElseThrow(() -> new KamarTidakTersediaException("Kamar " + nomorKamar + " tidak ditemukan."));
-
-        boolean adaReservasiAktif = repository.cariReservasiByKamar(kamar.getNomorKamar()).stream()
-                .anyMatch(r -> r.getStatus() != StatusReservasi.CHECK_OUT
-                        && r.getStatus() != StatusReservasi.DIBATALKAN);
-        if (adaReservasiAktif) {
-            throw new KamarTidakTersediaException(
-                    "Kamar " + kamar.getNomorKamar() + " tidak dapat dihapus karena masih memiliki reservasi aktif.");
-        }
-        hotel.hapusKamar(kamar.getNomorKamar());
-        repository.hapusKamar(kamar.getNomorKamar());
-    }
-
-    // ================= MANAJEMEN TAMU =================
-
-    public Tamu daftarTamu(
-            String nama,
-            String nomorKtp,
-            String email,
-            String nomorTelepon,
-            TipeMember tipeMember) throws ValidasiInputException {
-        validasiTeksWajib(nama, "Nama tamu");
-        validasiTeksWajib(nomorKtp, "Nomor KTP");
-        if (tipeMember == null) {
-            throw new ValidasiInputException("Tipe keanggotaan wajib dipilih.");
-        }
-
-        boolean ktpTerdaftar = repository.ambilSemuaTamu().stream()
+        boolean duplikatKtp = dataTamu.values().stream()
                 .anyMatch(t -> t.getNomorKtp().equalsIgnoreCase(nomorKtp.trim()));
-        if (ktpTerdaftar) {
-            throw new ValidasiInputException("Nomor KTP '" + nomorKtp.trim() + "' sudah terdaftar.");
+        if (duplikatKtp) {
+            throw new HotelException("Nomor KTP '" + nomorKtp.trim() + "' sudah terdaftar.");
         }
-
         String idBaru = String.format("TM-%03d", counterTamu++);
-        Tamu tamu = new Tamu(idBaru, nama, nomorKtp, email, nomorTelepon, tipeMember);
-        repository.simpanTamu(tamu);
+        Tamu tamu = new Tamu(idBaru, nama, nomorKtp, email, tipeMember);
+        dataTamu.put(idBaru, tamu);
         return tamu;
     }
 
-    public Tamu ubahTipeMember(String idTamu, TipeMember tipeBaru) throws ValidasiInputException {
-        validasiTeksWajib(idTamu, "ID tamu");
-        if (tipeBaru == null) {
-            throw new ValidasiInputException("Tipe keanggotaan baru wajib dipilih.");
+    public Tamu ubahTipeMember(String idTamu, String tipeBaru) throws HotelException {
+        Tamu tamu = dataTamu.get(idTamu);
+        if (tamu == null) {
+            throw new HotelException("Tamu " + idTamu + " tidak ditemukan.");
         }
-        Tamu tamu = repository.cariTamu(idTamu)
-                .orElseThrow(() -> new ValidasiInputException("Tamu " + idTamu + " tidak ditemukan."));
         tamu.setTipeMember(tipeBaru);
-        repository.simpanTamu(tamu);
         return tamu;
+    }
+
+    public void hapusTamu(String idTamu) throws HotelException {
+        Tamu tamu = dataTamu.get(idTamu);
+        if (tamu == null) {
+            throw new HotelException("Tamu " + idTamu + " tidak ditemukan.");
+        }
+        boolean adaAktif = dataReservasi.values().stream()
+                .filter(r -> r.getTamu().getIdTamu().equalsIgnoreCase(tamu.getIdTamu()))
+                .anyMatch(r -> !Reservasi.STATUS_CHECK_OUT.equals(r.getStatus())
+                        && !Reservasi.STATUS_DIBATALKAN.equals(r.getStatus()));
+        if (adaAktif) {
+            throw new HotelException("Tamu " + tamu.getNama() + " tidak dapat dihapus karena masih punya reservasi aktif.");
+        }
+        dataTamu.remove(tamu.getIdTamu());
     }
 
     public List<Tamu> ambilSemuaTamu() {
-        return repository.ambilSemuaTamu();
+        return new ArrayList<>(dataTamu.values());
     }
 
-    public List<Tamu> cariTamu(String kataKunci) {
-        if (kataKunci == null || kataKunci.isBlank()) {
-            return ambilSemuaTamu();
-        }
-        String query = kataKunci.trim().toLowerCase(Locale.ROOT);
-        List<Tamu> hasil = new ArrayList<>();
-        for (Tamu tamu : repository.ambilSemuaTamu()) {
-            if (tamu.getIdTamu().toLowerCase(Locale.ROOT).contains(query)
-                    || tamu.getNama().toLowerCase(Locale.ROOT).contains(query)
-                    || tamu.getNomorKtp().toLowerCase(Locale.ROOT).contains(query)
-                    || tamu.getEmail().toLowerCase(Locale.ROOT).contains(query)
-                    || tamu.getTipeMember().getLabel().toLowerCase(Locale.ROOT).contains(query)) {
-                hasil.add(tamu);
-            }
-        }
-        return hasil;
-    }
-
-    public void hapusTamu(String idTamu)
-            throws ValidasiInputException, KamarTidakTersediaException {
-        validasiTeksWajib(idTamu, "ID tamu");
-        Tamu tamu = repository.cariTamu(idTamu)
-                .orElseThrow(() -> new ValidasiInputException("Tamu " + idTamu + " tidak ditemukan."));
-
-        boolean punyaReservasiAktif = repository.ambilSemuaReservasi().stream()
-                .filter(r -> r.getTamu().getIdTamu().equalsIgnoreCase(tamu.getIdTamu()))
-                .anyMatch(r -> r.getStatus() != StatusReservasi.CHECK_OUT
-                        && r.getStatus() != StatusReservasi.DIBATALKAN);
-        if (punyaReservasiAktif) {
-            throw new KamarTidakTersediaException(
-                    "Tamu " + tamu.getNama() + " tidak dapat dihapus karena masih memiliki reservasi aktif.");
-        }
-        repository.hapusTamu(tamu.getIdTamu());
-    }
-
-    // ================= MANAJEMEN RESERVASI =================
+    // ================= RESERVASI & PEMBAYARAN =================
 
     public Reservasi buatReservasi(
             String idTamu,
             String nomorKamar,
             LocalDate checkIn,
             LocalDate checkOut,
-            int jumlahTamu) throws ValidasiInputException, KamarTidakTersediaException {
-        validasiTeksWajib(idTamu, "ID tamu");
-        validasiTeksWajib(nomorKamar, "Nomor kamar");
+            int jumlahTamu) throws HotelException {
         validasiRentangTanggal(checkIn, checkOut);
+        Tamu tamu = dataTamu.get(idTamu);
+        if (tamu == null) {
+            throw new HotelException("Tamu '" + idTamu + "' tidak ditemukan.");
+        }
+        Kamar kamar = dataKamar.get(nomorKamar);
+        if (kamar == null) {
+            throw new HotelException("Kamar '" + nomorKamar + "' tidak ditemukan.");
+        }
 
-        Tamu tamu = repository.cariTamu(idTamu)
-                .orElseThrow(() -> new ValidasiInputException("Tamu '" + idTamu + "' tidak ditemukan."));
-        Kamar kamar = repository.cariKamar(nomorKamar)
-                .orElseThrow(() -> new KamarTidakTersediaException("Kamar '" + nomorKamar + "' tidak ditemukan."));
-
-        boolean bentrok = repository.cariReservasiByKamar(kamar.getNomorKamar()).stream()
+        boolean bentrok = dataReservasi.values().stream()
+                .filter(r -> r.getKamar().getNomorKamar().equalsIgnoreCase(kamar.getNomorKamar()))
                 .anyMatch(r -> r.isBentrokDengan(checkIn, checkOut));
         if (bentrok) {
-            throw new KamarTidakTersediaException(String.format(
-                    "Kamar %s sudah dipesan pada tanggal %s s.d. %s.",
-                    kamar.getNomorKamar(), checkIn, checkOut));
+            throw new HotelException("Kamar " + kamar.getNomorKamar() + " sudah dipesan pada tanggal tersebut.");
         }
 
         String kodeBaru = String.format("RSV-%03d", counterReservasi++);
         Reservasi reservasi = new Reservasi(kodeBaru, tamu, kamar, checkIn, checkOut, jumlahTamu);
-
         if (kamar.isTersedia()) {
             kamar.tandaiDipesan();
-            repository.simpanKamar(kamar);
         }
-        repository.simpanReservasi(reservasi);
+        dataReservasi.put(kodeBaru, reservasi);
         return reservasi;
     }
 
-    public void lakukanCheckIn(String kodeReservasi)
-            throws ValidasiInputException, KamarTidakTersediaException {
-        Reservasi reservasi = cariReservasi(kodeReservasi);
-        reservasi.checkIn();
-        repository.simpanKamar(reservasi.getKamar());
-        repository.simpanReservasi(reservasi);
+    public void lakukanCheckIn(String kodeReservasi) throws HotelException {
+        cariReservasi(kodeReservasi).checkIn();
     }
 
-    public void lakukanCheckOut(String kodeReservasi)
-            throws ValidasiInputException, KamarTidakTersediaException {
-        Reservasi reservasi = cariReservasi(kodeReservasi);
-        reservasi.checkOut();
-        sinkronkanStatusKamar(reservasi.getKamar());
-        repository.simpanReservasi(reservasi);
+    public void lakukanCheckOut(String kodeReservasi) throws HotelException {
+        Reservasi r = cariReservasi(kodeReservasi);
+        r.checkOut();
+        sinkronkanStatusKamar(r.getKamar());
     }
 
-    public void batalkanReservasi(String kodeReservasi)
-            throws ValidasiInputException, KamarTidakTersediaException {
-        Reservasi reservasi = cariReservasi(kodeReservasi);
-        reservasi.batalkan();
-        sinkronkanStatusKamar(reservasi.getKamar());
-        repository.simpanReservasi(reservasi);
+    public void batalkanReservasi(String kodeReservasi) throws HotelException {
+        Reservasi r = cariReservasi(kodeReservasi);
+        r.batalkan();
+        sinkronkanStatusKamar(r.getKamar());
     }
 
     public List<Reservasi> ambilSemuaReservasi() {
-        return repository.ambilSemuaReservasi();
+        return new ArrayList<>(dataReservasi.values());
     }
 
-    public List<Reservasi> cariReservasiByStatus(StatusReservasi status) {
-        return cariReservasi("", status);
+    public double hitungTotalDenganAdmin(String kodeReservasi, String metode) throws HotelException {
+        Reservasi r = cariReservasi(kodeReservasi);
+        return r.hitungTotalBiaya() + Pembayaran.hitungBiayaAdmin(metode);
     }
 
-    public List<Reservasi> cariReservasi(String kataKunci, StatusReservasi status) {
-        String query = (kataKunci == null) ? "" : kataKunci.trim().toLowerCase(Locale.ROOT);
-        List<Reservasi> hasil = new ArrayList<>();
-        for (Reservasi reservasi : repository.ambilSemuaReservasi()) {
-            boolean cocokStatus = (status == null || reservasi.getStatus() == status);
-            boolean cocokTeks = query.isEmpty()
-                    || reservasi.getKodeReservasi().toLowerCase(Locale.ROOT).contains(query)
-                    || reservasi.getTamu().getNama().toLowerCase(Locale.ROOT).contains(query)
-                    || reservasi.getTamu().getIdTamu().toLowerCase(Locale.ROOT).contains(query)
-                    || reservasi.getKamar().getNomorKamar().toLowerCase(Locale.ROOT).contains(query)
-                    || reservasi.getKamar().getNamaKamar().toLowerCase(Locale.ROOT).contains(query)
-                    || reservasi.getKamar().getTipeKamar().toLowerCase(Locale.ROOT).contains(query)
-                    || reservasi.getStatus().getLabel().toLowerCase(Locale.ROOT).contains(query)
-                    || reservasi.getTanggalCheckIn().toString().contains(query)
-                    || reservasi.getTanggalCheckOut().toString().contains(query);
-            if (cocokStatus && cocokTeks) {
-                hasil.add(reservasi);
-            }
-        }
-        return hasil;
-    }
-
-    public List<Reservasi> ambilReservasiBelumLunas() {
-        List<Reservasi> hasil = new ArrayList<>();
-        for (Reservasi r : repository.ambilSemuaReservasi()) {
-            boolean aktif = r.getStatus() != StatusReservasi.DIBATALKAN
-                    && r.getStatus() != StatusReservasi.CHECK_OUT;
-            boolean lunas = r.getPembayaran() != null && r.getPembayaran().isLunas();
-            if (aktif && !lunas) {
-                hasil.add(r);
-            }
-        }
-        return hasil;
-    }
-
-    public Reservasi cariReservasi(String kodeReservasi) throws ValidasiInputException {
-        validasiTeksWajib(kodeReservasi, "Kode reservasi");
-        return repository.cariReservasi(kodeReservasi)
-                .orElseThrow(() -> new ValidasiInputException("Reservasi '" + kodeReservasi + "' tidak ditemukan."));
-    }
-
-    // ================= MANAJEMEN PEMBAYARAN =================
-
-    public double hitungEstimasiTotalBayar(String kodeReservasi, MetodePembayaran metode)
-            throws ValidasiInputException {
-        Reservasi reservasi = cariReservasi(kodeReservasi);
-        double biayaAdmin = (metode == null) ? 0.0 : metode.getBiayaAdmin();
-        return reservasi.hitungTotalBiaya() + biayaAdmin;
-    }
-
-    public Pembayaran prosesPembayaran(
-            String kodeReservasi,
-            MetodePembayaran metode,
-            double nominalBayar) throws ValidasiInputException, PembayaranGagalException {
-        Reservasi reservasi = cariReservasi(kodeReservasi);
-        if (nominalBayar <= 0) {
-            throw new PembayaranGagalException("Nominal pembayaran harus lebih besar dari 0.");
-        }
-        String idPembayaran = String.format("PAY-%03d", counterPembayaran++);
-        Pembayaran bukti = reservasi.prosesPembayaran(idPembayaran, metode, nominalBayar);
-        repository.simpanReservasi(reservasi);
-        return bukti;
-    }
-
-    public List<Pembayaran> ambilRiwayatPembayaran() {
-        List<Pembayaran> hasil = new ArrayList<>();
-        for (Reservasi reservasi : repository.ambilSemuaReservasi()) {
-            if (reservasi.getPembayaran() != null && reservasi.getPembayaran().isLunas()) {
-                hasil.add(reservasi.getPembayaran());
-            }
-        }
-        return hasil;
-    }
-
-    public int hitungJumlahKamarTersedia() {
-        return hotel.cariKamarTersedia().size();
-    }
-
-    public long hitungJumlahReservasiAktif() {
-        return repository.ambilSemuaReservasi().stream()
-                .filter(r -> r.getStatus() != StatusReservasi.CHECK_OUT
-                        && r.getStatus() != StatusReservasi.DIBATALKAN)
-                .count();
+    public Pembayaran prosesPembayaran(String kodeReservasi, String metode, double nominalBayar)
+            throws HotelException {
+        Reservasi r = cariReservasi(kodeReservasi);
+        String idBayar = String.format("PAY-%03d", counterPembayaran++);
+        return r.prosesPembayaran(idBayar, metode, nominalBayar);
     }
 
     public double hitungTotalPendapatan() {
         double total = 0.0;
-        for (Pembayaran pembayaran : ambilRiwayatPembayaran()) {
-            total += pembayaran.hitungTotalDibayar();
+        for (Reservasi r : dataReservasi.values()) {
+            if (r.getPembayaran() != null) {
+                total += r.getPembayaran().hitungTotalDibayar();
+            }
         }
         return total;
     }
@@ -553,15 +248,21 @@ public class HotelService {
         return hotel;
     }
 
-    // ================= HELPER INTERNAL =================
+    private Reservasi cariReservasi(String kodeReservasi) throws HotelException {
+        if (kodeReservasi == null || !dataReservasi.containsKey(kodeReservasi)) {
+            throw new HotelException("Reservasi '" + kodeReservasi + "' tidak ditemukan.");
+        }
+        return dataReservasi.get(kodeReservasi);
+    }
 
-    private void sinkronkanStatusKamar(Kamar kamar) throws KamarTidakTersediaException {
-        if (kamar.getStatus() == StatusKamar.TERISI) {
+    private void sinkronkanStatusKamar(Kamar kamar) {
+        if (Kamar.STATUS_TERISI.equals(kamar.getStatus())) {
             return;
         }
-        boolean adaBookingAktif = repository.cariReservasiByKamar(kamar.getNomorKamar()).stream()
-                .anyMatch(r -> r.getStatus() == StatusReservasi.MENUNGGU_PEMBAYARAN
-                        || r.getStatus() == StatusReservasi.TERKONFIRMASI);
+        boolean adaBookingAktif = dataReservasi.values().stream()
+                .filter(r -> r.getKamar().getNomorKamar().equalsIgnoreCase(kamar.getNomorKamar()))
+                .anyMatch(r -> Reservasi.STATUS_MENUNGGU.equals(r.getStatus())
+                        || Reservasi.STATUS_TERKONFIRMASI.equals(r.getStatus()));
         if (adaBookingAktif) {
             if (kamar.isTersedia()) {
                 kamar.tandaiDipesan();
@@ -569,25 +270,17 @@ public class HotelService {
         } else {
             kamar.tandaiTersedia();
         }
-        repository.simpanKamar(kamar);
     }
 
-    private void validasiTeksWajib(String nilai, String namaField) throws ValidasiInputException {
-        if (nilai == null || nilai.isBlank()) {
-            throw new ValidasiInputException(namaField + " wajib diisi.");
-        }
-    }
-
-    private void validasiRentangTanggal(LocalDate checkIn, LocalDate checkOut)
-            throws ValidasiInputException {
+    private void validasiRentangTanggal(LocalDate checkIn, LocalDate checkOut) throws HotelException {
         if (checkIn == null || checkOut == null) {
-            throw new ValidasiInputException("Tanggal check-in dan check-out wajib dipilih.");
+            throw new HotelException("Tanggal check-in dan check-out wajib dipilih.");
         }
         if (checkIn.isBefore(LocalDate.now())) {
-            throw new ValidasiInputException("Tanggal check-in tidak boleh di masa lalu.");
+            throw new HotelException("Tanggal check-in tidak boleh di masa lalu.");
         }
         if (!checkOut.isAfter(checkIn)) {
-            throw new ValidasiInputException("Tanggal check-out harus minimal 1 hari setelah check-in.");
+            throw new HotelException("Tanggal check-out harus setelah check-in.");
         }
     }
 }

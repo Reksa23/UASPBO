@@ -1,6 +1,6 @@
 package com.hotelreservation.model;
 
-import com.hotelreservation.exception.PembayaranGagalException;
+import com.hotelreservation.exception.HotelException;
 
 import java.text.NumberFormat;
 import java.time.LocalDateTime;
@@ -8,42 +8,41 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 /**
- * Representasi catatan pembayaran milik satu Reservasi (relasi Composition).
+ * Entitas Pembayaran (Composition dengan Reservasi).
  */
 public class Pembayaran {
 
+    public static final String METODE_TUNAI = "Tunai";
+    public static final String METODE_TRANSFER = "Transfer Bank";
+    public static final String METODE_KARTU = "Kartu Kredit";
+
     private final String idPembayaran;
     private final String kodeReservasi;
-    private final MetodePembayaran metode;
+    private final String metode;
     private final double totalTagihan;
     private final double biayaAdmin;
     private final double nominalBayar;
     private final LocalDateTime tanggalBayar;
-    private final boolean lunas;
 
     public Pembayaran(
             String idPembayaran,
             String kodeReservasi,
-            MetodePembayaran metode,
+            String metode,
             double totalTagihan,
-            double nominalBayar) throws PembayaranGagalException {
-        if (metode == null) {
-            throw new PembayaranGagalException("Metode pembayaran wajib dipilih.");
+            double nominalBayar) throws HotelException {
+        if (idPembayaran == null || idPembayaran.isBlank() || kodeReservasi == null || kodeReservasi.isBlank()) {
+            throw new HotelException("ID pembayaran dan kode reservasi wajib diisi.");
         }
-        if (totalTagihan <= 0) {
-            throw new PembayaranGagalException("Total tagihan harus lebih besar dari 0.");
+        if (metode == null || (!METODE_TUNAI.equals(metode)
+                && !METODE_TRANSFER.equals(metode)
+                && !METODE_KARTU.equals(metode))) {
+            throw new HotelException("Metode pembayaran tidak valid.");
         }
-
-        double admin = metode.getBiayaAdmin();
-        double totalDibayar = totalTagihan + admin;
-
-        if (nominalBayar < totalDibayar) {
-            NumberFormat idr = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
-            throw new PembayaranGagalException(String.format(
-                    "Nominal bayar (%s) kurang dari total tagihan + admin (%s).",
-                    idr.format(nominalBayar), idr.format(totalDibayar)));
+        double admin = hitungBiayaAdmin(metode);
+        double totalHarusDibayar = totalTagihan + admin;
+        if (nominalBayar < totalHarusDibayar) {
+            throw new HotelException("Nominal bayar kurang. Minimal: Rp" + Math.round(totalHarusDibayar));
         }
-
         this.idPembayaran = idPembayaran;
         this.kodeReservasi = kodeReservasi;
         this.metode = metode;
@@ -51,7 +50,16 @@ public class Pembayaran {
         this.biayaAdmin = admin;
         this.nominalBayar = nominalBayar;
         this.tanggalBayar = LocalDateTime.now();
-        this.lunas = true;
+    }
+
+    public static double hitungBiayaAdmin(String metode) {
+        if (METODE_TRANSFER.equals(metode)) {
+            return 5_000;
+        }
+        if (METODE_KARTU.equals(metode)) {
+            return 15_000;
+        }
+        return 0;
     }
 
     public double hitungTotalDibayar() {
@@ -64,20 +72,19 @@ public class Pembayaran {
 
     public String cetakKwitansi() {
         NumberFormat idr = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
+        idr.setMaximumFractionDigits(0);
         DateTimeFormatter fmt = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm");
-        return new StringBuilder()
-                .append("=== KWITANSI PEMBAYARAN ===\n")
-                .append("ID Pembayaran  : ").append(idPembayaran).append('\n')
-                .append("Kode Reservasi : ").append(kodeReservasi).append('\n')
-                .append("Tanggal Bayar  : ").append(tanggalBayar.format(fmt)).append('\n')
-                .append("Metode         : ").append(metode.getLabel()).append('\n')
-                .append("Tagihan Kamar  : ").append(idr.format(totalTagihan)).append('\n')
-                .append("Biaya Admin    : ").append(idr.format(biayaAdmin)).append('\n')
-                .append("Total Dibayar  : ").append(idr.format(hitungTotalDibayar())).append('\n')
-                .append("Nominal Bayar  : ").append(idr.format(nominalBayar)).append('\n')
-                .append("Kembalian      : ").append(idr.format(hitungKembalian())).append('\n')
-                .append("Status         : ").append(lunas ? "LUNAS" : "BELUM LUNAS")
-                .toString();
+        return "=== KWITANSI PEMBAYARAN ===\n"
+                + "ID Pembayaran  : " + idPembayaran + "\n"
+                + "Kode Reservasi : " + kodeReservasi + "\n"
+                + "Tanggal Bayar  : " + tanggalBayar.format(fmt) + "\n"
+                + "Metode         : " + metode + "\n"
+                + "Tagihan Kamar  : " + idr.format(totalTagihan) + "\n"
+                + "Biaya Admin    : " + idr.format(biayaAdmin) + "\n"
+                + "Total Dibayar  : " + idr.format(hitungTotalDibayar()) + "\n"
+                + "Nominal Bayar  : " + idr.format(nominalBayar) + "\n"
+                + "Kembalian      : " + idr.format(hitungKembalian()) + "\n"
+                + "Status         : LUNAS";
     }
 
     public String getIdPembayaran() {
@@ -88,7 +95,7 @@ public class Pembayaran {
         return kodeReservasi;
     }
 
-    public MetodePembayaran getMetode() {
+    public String getMetode() {
         return metode;
     }
 
@@ -106,9 +113,5 @@ public class Pembayaran {
 
     public LocalDateTime getTanggalBayar() {
         return tanggalBayar;
-    }
-
-    public boolean isLunas() {
-        return lunas;
     }
 }

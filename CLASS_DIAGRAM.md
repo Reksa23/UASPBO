@@ -1,16 +1,13 @@
 # Class Diagram — Sistem Reservasi Hotel (Grand Nusantara Hotel)
 
 > **Mata Kuliah:** Pemrograman Berorientasi Objek (INF124308) — UAS Semester Ganjil TA. 2026/2027  
-> **Cakupan:** Sinkron 100% dengan seluruh **26 file Java** final pada proyek (`model`, `exception`, `repository`, `service`, `view`, `HotelApp`, `Launcher`).  
-> **Cara Render:**
-> - **Mermaid:** Buka file ini di GitHub, Notion, Mermaid Live Editor (`mermaid.live`), atau VS Code Markdown Preview (dengan ekstensi Mermaid).
-> - **PlantUML:** Salin blok PlantUML ke `planttext.com` atau ekstensi PlantUML di VS Code / IntelliJ untuk ekspor PNG/SVG resolusi tinggi ke laporan.
+> **Cakupan:** Sinkron 100% dengan seluruh **15 file Java** proyek (**14 class** [1 `abstract class` + 13 concrete `class`] dan **1 interface** `Billable`).
 
 ---
 
 ## 1. Class Diagram Domain Model & Relasi OOP (Mermaid — Acuan Soal 1a & 2a/2b)
 
-Diagram ini menyoroti **7 class domain utama** (`Hotel`, `abstract Kamar`, `KamarStandard`, `KamarSuite`, `Tamu`, `Reservasi`, `Pembayaran`), **1 interface** (`Billable`), dan **4 enum** (`StatusKamar`, `StatusReservasi`, `MetodePembayaran`, `TipeMember`) beserta seluruh relasi **Inheritance**, **Realization**, **Aggregation**, **Composition**, dan **Association**.
+Diagram ini menampilkan **7 class domain utama** (`Hotel`, `abstract Kamar`, `KamarStandard`, `KamarSuite`, `Tamu`, `Reservasi`, `Pembayaran`) dan **1 interface** (`Billable`) beserta relasi **Inheritance**, **Realization**, **Aggregation**, **Composition**, dan **Association**.
 
 ```mermaid
 classDiagram
@@ -22,49 +19,6 @@ classDiagram
         +getDeskripsiTagihan() String
     }
 
-    class StatusKamar {
-        <<enumeration>>
-        TERSEDIA
-        DIPESAN
-        TERISI
-        -label: String
-        +getLabel() String
-    }
-
-    class StatusReservasi {
-        <<enumeration>>
-        MENUNGGU_PEMBAYARAN
-        TERKONFIRMASI
-        CHECK_IN
-        CHECK_OUT
-        DIBATALKAN
-        -label: String
-        +getLabel() String
-    }
-
-    class MetodePembayaran {
-        <<enumeration>>
-        TUNAI
-        TRANSFER_BANK
-        KARTU_KREDIT
-        -label: String
-        -biayaAdmin: double
-        +getLabel() String
-        +getBiayaAdmin() double
-    }
-
-    class TipeMember {
-        <<enumeration>>
-        REGULER
-        MEMBER
-        VIP
-        -label: String
-        -diskon: double
-        +getLabel() String
-        +getDiskon() double
-        +getLabelBadge() String
-    }
-
     class Hotel {
         -namaHotel: String
         -alamat: String
@@ -73,36 +27,30 @@ classDiagram
         +hapusKamar(nomorKamar: String) boolean
         +cariKamarTersedia() List~Kamar~
         +hitungOkupansi() double
-        +getInfoHotel() String
         +getDaftarKamar() List~Kamar~
     }
 
     class Kamar {
         <<abstract>>
         -nomorKamar: String
-        -namaKamar: String
         -lantai: int
         -hargaDasar: double
         -kapasitas: int
-        -daftarFasilitas: List~String~
-        -status: StatusKamar
+        -status: String
         +hitungHargaPerMalam()* double
         +getTipeKamar()* String
-        +getFasilitas()* List~String~
-        +getNamaKamar() String
-        +setDaftarFasilitas(fasilitas: List~String~) void
+        +getFasilitas()* String
         +isTersedia() boolean
         +tandaiDipesan() void
         +tandaiTerisi() void
         +tandaiTersedia() void
-        +getRingkasan() String
     }
 
     class KamarStandard {
         -termasukSarapan: boolean
         +hitungHargaPerMalam() double
         +getTipeKamar() String
-        +getFasilitas() List~String~
+        +getFasilitas() String
         +isTermasukSarapan() boolean
     }
 
@@ -111,7 +59,7 @@ classDiagram
         -aksesLoungeVIP: boolean
         +hitungHargaPerMalam() double
         +getTipeKamar() String
-        +getFasilitas() List~String~
+        +getFasilitas() String
         +getBiayaButler() double
         +isAksesLoungeVIP() boolean
     }
@@ -121,13 +69,9 @@ classDiagram
         -nama: String
         -nomorKtp: String
         -email: String
-        -nomorTelepon: String
-        -tipeMember: TipeMember
+        -tipeMember: String
         +getDiskonMember() double
-        +getIdTamu() String
-        +getNama() String
-        +getTipeMember() TipeMember
-        +setTipeMember(tipeMember: TipeMember) void
+        +setTipeMember(tipeMember: String) void
     }
 
     class Reservasi {
@@ -137,14 +81,14 @@ classDiagram
         -tanggalCheckIn: LocalDate
         -tanggalCheckOut: LocalDate
         -jumlahTamu: int
-        -status: StatusReservasi
+        -status: String
         -pembayaran: Pembayaran
         +hitungJumlahMalam() long
         +hitungBiayaKamar() double
         +hitungDiskon() double
         +hitungTotalBiaya() double
         +getDeskripsiTagihan() String
-        +prosesPembayaran(id: String, metode: MetodePembayaran, nominal: double) Pembayaran
+        +prosesPembayaran(id: String, metode: String, nominal: double) Pembayaran
         +checkIn() void
         +checkOut() void
         +batalkan() void
@@ -154,207 +98,41 @@ classDiagram
     class Pembayaran {
         -idPembayaran: String
         -kodeReservasi: String
-        -metode: MetodePembayaran
+        -metode: String
         -totalTagihan: double
         -biayaAdmin: double
         -nominalBayar: double
         -tanggalBayar: LocalDateTime
-        -lunas: boolean
         +hitungTotalDibayar() double
         +hitungKembalian() double
         +cetakKwitansi() String
     }
 
-    %% Inheritance (Generalization)
     Kamar <|-- KamarStandard
     Kamar <|-- KamarSuite
-
-    %% Interface Realization
     Billable <|.. Reservasi
-
-    %% Aggregation (Whole-Part lemah)
     Hotel "1" o-- "1..*" Kamar : mengelola
-
-    %% Composition (Whole-Part kuat)
     Reservasi "1" *-- "0..1" Pembayaran : memiliki
-
-    %% Association
     Reservasi "*" --> "1" Tamu : dipesan oleh
     Reservasi "*" --> "1" Kamar : menggunakan
-
-    %% Relasi ke Enum
-    Kamar --> StatusKamar
-    Tamu --> TipeMember
-    Reservasi --> StatusReservasi
-    Pembayaran --> MetodePembayaran
 ```
 
 ---
 
-## 2. Class Diagram Arsitektur Lapisan Sistem (Mermaid — Acuan Soal 1b, 2b, & 3b)
-
-Diagram ini memperlihatkan penerapan **SOLID (SRP & DIP)**, **Custom Exception Handling**, **Java Collection Framework**, serta pemisahan tegas antara lapisan **GUI (`view`)** dan lapisan **Business Logic (`service`)**.
-
-```mermaid
-classDiagram
-    direction TB
-
-    class Exception
-    class ValidasiInputException
-    class KamarTidakTersediaException
-    class PembayaranGagalException
-
-    Exception <|-- ValidasiInputException
-    Exception <|-- KamarTidakTersediaException
-    Exception <|-- PembayaranGagalException
-
-    class HotelRepository {
-        <<interface>>
-        +simpanKamar(kamar: Kamar) void
-        +cariKamar(nomorKamar: String) Optional~Kamar~
-        +ambilSemuaKamar() List~Kamar~
-        +hapusKamar(nomorKamar: String) boolean
-        +simpanTamu(tamu: Tamu) void
-        +cariTamu(idTamu: String) Optional~Tamu~
-        +ambilSemuaTamu() List~Tamu~
-        +hapusTamu(idTamu: String) boolean
-        +simpanReservasi(reservasi: Reservasi) void
-        +cariReservasi(kodeReservasi: String) Optional~Reservasi~
-        +ambilSemuaReservasi() List~Reservasi~
-        +cariReservasiByKamar(nomorKamar: String) List~Reservasi~
-    }
-
-    class InMemoryHotelRepository {
-        -dataKamar: Map~String, Kamar~
-        -dataTamu: Map~String, Tamu~
-        -dataReservasi: Map~String, Reservasi~
-    }
-
-    class HotelService {
-        -hotel: Hotel
-        -repository: HotelRepository
-        +muatDataAwal() void
-        +tambahKamar(kamar: Kamar) void
-        +tambahKamarStandard(...) Kamar
-        +tambahKamarSuite(...) Kamar
-        +tambahKamarFleksibel(...) Kamar
-        +ambilDaftarTipeKamar() List~String~
-        +cariKamar(kataKunci: String, filterTipe: String) List~Kamar~
-        +cariKamarTersedia(checkIn: LocalDate, checkOut: LocalDate) List~Kamar~
-        +hapusKamar(nomorKamar: String) void
-        +daftarTamu(...) Tamu
-        +ubahTipeMember(idTamu: String, tipeBaru: TipeMember) Tamu
-        +cariTamu(kataKunci: String) List~Tamu~
-        +hapusTamu(idTamu: String) void
-        +buatReservasi(...) Reservasi
-        +lakukanCheckIn(kodeReservasi: String) void
-        +lakukanCheckOut(kodeReservasi: String) void
-        +batalkanReservasi(kodeReservasi: String) void
-        +cariReservasiByStatus(status: StatusReservasi) List~Reservasi~
-        +cariReservasi(kataKunci: String, status: StatusReservasi) List~Reservasi~
-        +ambilReservasiBelumLunas() List~Reservasi~
-        +hitungEstimasiTotalBayar(kode: String, metode: MetodePembayaran) double
-        +prosesPembayaran(kode: String, metode: MetodePembayaran, nominal: double) Pembayaran
-        +ambilRiwayatPembayaran() List~Pembayaran~
-        +hitungJumlahKamarTersedia() int
-        +hitungJumlahReservasiAktif() long
-        +hitungTotalPendapatan() double
-    }
-
-    class Launcher {
-        +main(args: String[]) void
-    }
-
-    class HotelApp {
-        -service: HotelService
-        +start(stage: Stage) void
-        +main(args: String[]) void
-    }
-
-    class DashboardPanel {
-        -service: HotelService
-        +refresh() void
-    }
-
-    class KamarPanel {
-        -service: HotelService
-        +refresh() void
-    }
-
-    class TamuPanel {
-        -service: HotelService
-        +refresh() void
-    }
-
-    class ReservasiPanel {
-        -service: HotelService
-        +refresh() void
-    }
-
-    class PembayaranPanel {
-        -service: HotelService
-        +refresh() void
-    }
-
-    class UiHelper {
-        +initOverlay(modal: StackPane, toast: VBox) void
-        +info(pesan: String) void
-        +peringatan(pesan: String) void
-        +error(pesan: String) void
-        +bukaModal(...) void
-        +konfirmasi(...) void
-        +buatIkon(svgData: String, ukuran: double) StackPane
-    }
-
-    HotelRepository <|.. InMemoryHotelRepository
-    HotelService --> HotelRepository : DIP
-    HotelService ..> ValidasiInputException : throws
-    HotelService ..> KamarTidakTersediaException : throws
-    HotelService ..> PembayaranGagalException : throws
-
-    Launcher ..> HotelApp : calls
-    HotelApp *-- DashboardPanel
-    HotelApp *-- KamarPanel
-    HotelApp *-- TamuPanel
-    HotelApp *-- ReservasiPanel
-    HotelApp *-- PembayaranPanel
-    HotelApp --> HotelService
-
-    DashboardPanel --> HotelService
-    KamarPanel --> HotelService
-    TamuPanel --> HotelService
-    ReservasiPanel --> HotelService
-    PembayaranPanel --> HotelService
-
-    DashboardPanel ..> UiHelper
-    KamarPanel ..> UiHelper
-    TamuPanel ..> UiHelper
-    ReservasiPanel ..> UiHelper
-    PembayaranPanel ..> UiHelper
-```
-
----
-
-## 3. Kode PlantUML Lengkap (Siap Ekspor PNG/SVG untuk Laporan)
+## 2. Class Diagram Lengkap 15 File (PlantUML — Siap Ekspor ke Laporan)
 
 ```plantuml
-@startuml SistemReservasiHotel_Lengkap
+@startuml SistemReservasiHotel_Minimal15
 skinparam classAttributeIconSize 0
 skinparam linetype ortho
 skinparam shadowing false
 skinparam packageStyle rectangle
 
-title Class Diagram Lengkap — Sistem Reservasi Hotel (Grand Nusantara Hotel)
+title Class Diagram Lengkap — Sistem Reservasi Hotel (15 File Java)
 
 package "com.hotelreservation.exception" {
-    class ValidasiInputException extends Exception {
-        + ValidasiInputException(message: String)
-    }
-    class KamarTidakTersediaException extends Exception {
-        + KamarTidakTersediaException(message: String)
-    }
-    class PembayaranGagalException extends Exception {
-        + PembayaranGagalException(message: String)
+    class HotelException extends Exception {
+        + HotelException(message: String)
     }
 }
 
@@ -362,49 +140,6 @@ package "com.hotelreservation.model" {
     interface Billable {
         + hitungTotalBiaya(): double
         + getDeskripsiTagihan(): String
-    }
-
-    enum StatusKamar {
-        TERSEDIA
-        DIPESAN
-        TERISI
-        --
-        - label: String
-        + getLabel(): String
-    }
-
-    enum StatusReservasi {
-        MENUNGGU_PEMBAYARAN
-        TERKONFIRMASI
-        CHECK_IN
-        CHECK_OUT
-        DIBATALKAN
-        --
-        - label: String
-        + getLabel(): String
-    }
-
-    enum MetodePembayaran {
-        TUNAI
-        TRANSFER_BANK
-        KARTU_KREDIT
-        --
-        - label: String
-        - biayaAdmin: double
-        + getLabel(): String
-        + getBiayaAdmin(): double
-    }
-
-    enum TipeMember {
-        REGULER
-        MEMBER
-        VIP
-        --
-        - label: String
-        - diskon: double
-        + getLabel(): String
-        + getDiskon(): double
-        + getLabelBadge(): String
     }
 
     class Hotel {
@@ -416,29 +151,23 @@ package "com.hotelreservation.model" {
         + hapusKamar(nomorKamar: String): boolean
         + cariKamarTersedia(): List<Kamar>
         + hitungOkupansi(): double
-        + getInfoHotel(): String
         + getDaftarKamar(): List<Kamar>
     }
 
     abstract class Kamar {
         - nomorKamar: String
-        - namaKamar: String
         - lantai: int
         - hargaDasar: double
         - kapasitas: int
-        - daftarFasilitas: List<String>
-        - status: StatusKamar
+        - status: String
         --
         + {abstract} hitungHargaPerMalam(): double
         + {abstract} getTipeKamar(): String
-        + {abstract} getFasilitas(): List<String>
-        + getNamaKamar(): String
-        + setDaftarFasilitas(fasilitas: List<String>): void
+        + {abstract} getFasilitas(): String
         + isTersedia(): boolean
         + tandaiDipesan(): void
         + tandaiTerisi(): void
         + tandaiTersedia(): void
-        + getRingkasan(): String
     }
 
     class KamarStandard {
@@ -446,8 +175,7 @@ package "com.hotelreservation.model" {
         --
         + hitungHargaPerMalam(): double
         + getTipeKamar(): String
-        + getFasilitas(): List<String>
-        + isTermasukSarapan(): boolean
+        + getFasilitas(): String
     }
 
     class KamarSuite {
@@ -456,9 +184,7 @@ package "com.hotelreservation.model" {
         --
         + hitungHargaPerMalam(): double
         + getTipeKamar(): String
-        + getFasilitas(): List<String>
-        + getBiayaButler(): double
-        + isAksesLoungeVIP(): boolean
+        + getFasilitas(): String
     }
 
     class Tamu {
@@ -466,14 +192,10 @@ package "com.hotelreservation.model" {
         - nama: String
         - nomorKtp: String
         - email: String
-        - nomorTelepon: String
-        - tipeMember: TipeMember
+        - tipeMember: String
         --
         + getDiskonMember(): double
-        + getIdTamu(): String
-        + getNama(): String
-        + getTipeMember(): TipeMember
-        + setTipeMember(tipeMember: TipeMember): void
+        + setTipeMember(tipeMember: String): void
     }
 
     class Reservasi {
@@ -483,7 +205,7 @@ package "com.hotelreservation.model" {
         - tanggalCheckIn: LocalDate
         - tanggalCheckOut: LocalDate
         - jumlahTamu: int
-        - status: StatusReservasi
+        - status: String
         - pembayaran: Pembayaran
         --
         + hitungJumlahMalam(): long
@@ -491,7 +213,7 @@ package "com.hotelreservation.model" {
         + hitungDiskon(): double
         + hitungTotalBiaya(): double
         + getDeskripsiTagihan(): String
-        + prosesPembayaran(id: String, metode: MetodePembayaran, nominal: double): Pembayaran
+        + prosesPembayaran(id: String, metode: String, nominal: double): Pembayaran
         + checkIn(): void
         + checkOut(): void
         + batalkan(): void
@@ -501,12 +223,11 @@ package "com.hotelreservation.model" {
     class Pembayaran {
         - idPembayaran: String
         - kodeReservasi: String
-        - metode: MetodePembayaran
+        - metode: String
         - totalTagihan: double
         - biayaAdmin: double
         - nominalBayar: double
         - tanggalBayar: LocalDateTime
-        - lunas: boolean
         --
         + hitungTotalDibayar(): double
         + hitungKembalian(): double
@@ -514,92 +235,46 @@ package "com.hotelreservation.model" {
     }
 }
 
-package "com.hotelreservation.repository" {
-    interface HotelRepository {
-        + simpanKamar(kamar: Kamar): void
-        + cariKamar(nomorKamar: String): Optional<Kamar>
-        + ambilSemuaKamar(): List<Kamar>
-        + hapusKamar(nomorKamar: String): boolean
-        + simpanTamu(tamu: Tamu): void
-        + cariTamu(idTamu: String): Optional<Tamu>
-        + ambilSemuaTamu(): List<Tamu>
-        + hapusTamu(idTamu: String): boolean
-        + simpanReservasi(reservasi: Reservasi): void
-        + cariReservasi(kodeReservasi: String): Optional<Reservasi>
-        + ambilSemuaReservasi(): List<Reservasi>
-        + cariReservasiByKamar(nomorKamar: String): List<Reservasi>
-    }
-
-    class InMemoryHotelRepository {
-        - dataKamar: Map<String, Kamar>
-        - dataTamu: Map<String, Tamu>
-        - dataReservasi: Map<String, Reservasi>
-    }
-}
-
 package "com.hotelreservation.service" {
     class HotelService {
         - hotel: Hotel
-        - repository: HotelRepository
+        - dataKamar: Map<String, Kamar>
+        - dataTamu: Map<String, Tamu>
+        - dataReservasi: Map<String, Reservasi>
         --
         + muatDataAwal(): void
-        + tambahKamar(kamar: Kamar): void
         + tambahKamarStandard(...): Kamar
         + tambahKamarSuite(...): Kamar
-        + tambahKamarFleksibel(...): Kamar
-        + ambilDaftarTipeKamar(): List<String>
-        + cariKamar(kataKunci: String, filterTipe: String): List<Kamar>
-        + cariKamarTersedia(checkIn: LocalDate, checkOut: LocalDate): List<Kamar>
         + hapusKamar(nomorKamar: String): void
+        + ambilSemuaKamar(): List<Kamar>
+        + cariKamarTersedia(checkIn: LocalDate, checkOut: LocalDate): List<Kamar>
         + daftarTamu(...): Tamu
-        + ubahTipeMember(idTamu: String, tipeBaru: TipeMember): Tamu
-        + cariTamu(kataKunci: String): List<Tamu>
+        + ubahTipeMember(idTamu: String, tipeBaru: String): Tamu
         + hapusTamu(idTamu: String): void
+        + ambilSemuaTamu(): List<Tamu>
         + buatReservasi(...): Reservasi
-        + lakukanCheckIn(kodeReservasi: String): void
-        + lakukanCheckOut(kodeReservasi: String): void
-        + batalkanReservasi(kodeReservasi: String): void
-        + cariReservasiByStatus(status: StatusReservasi): List<Reservasi>
-        + cariReservasi(kataKunci: String, status: StatusReservasi): List<Reservasi>
-        + ambilReservasiBelumLunas(): List<Reservasi>
-        + hitungEstimasiTotalBayar(kode: String, metode: MetodePembayaran): double
-        + prosesPembayaran(kode: String, metode: MetodePembayaran, nominal: double): Pembayaran
-        + ambilRiwayatPembayaran(): List<Pembayaran>
-        + hitungJumlahKamarTersedia(): int
-        + hitungJumlahReservasiAktif(): long
+        + lakukanCheckIn(kode: String): void
+        + lakukanCheckOut(kode: String): void
+        + batalkanReservasi(kode: String): void
+        + ambilSemuaReservasi(): List<Reservasi>
+        + hitungTotalDenganAdmin(kode: String, metode: String): double
+        + prosesPembayaran(kode: String, metode: String, nominal: double): Pembayaran
         + hitungTotalPendapatan(): double
     }
 }
 
 package "com.hotelreservation.view" {
-    class DashboardPanel {
+    class KamarView {
         - service: HotelService
         + refresh(): void
     }
-    class KamarPanel {
+    class TamuView {
         - service: HotelService
         + refresh(): void
     }
-    class TamuPanel {
+    class ReservasiView {
         - service: HotelService
         + refresh(): void
-    }
-    class ReservasiPanel {
-        - service: HotelService
-        + refresh(): void
-    }
-    class PembayaranPanel {
-        - service: HotelService
-        + refresh(): void
-    }
-    class UiHelper {
-        + {static} initOverlay(modal: StackPane, toast: VBox): void
-        + {static} info(pesan: String): void
-        + {static} peringatan(pesan: String): void
-        + {static} error(pesan: String): void
-        + {static} bukaModal(...): void
-        + {static} konfirmasi(...): void
-        + {static} buatIkon(svgData: String, ukuran: double): StackPane
     }
 }
 
@@ -614,54 +289,35 @@ package "com.hotelreservation" {
     }
 }
 
-' ===== RELASI OOP DOMAIN =====
 KamarStandard --|> Kamar
 KamarSuite --|> Kamar
 Reservasi ..|> Billable
-
 Hotel "1" o-- "1..*" Kamar : mengelola >
 Reservasi "1" *-- "0..1" Pembayaran : memiliki >
 Reservasi "*" --> "1" Tamu : dipesan oleh >
 Reservasi "*" --> "1" Kamar : menggunakan >
 
-Kamar --> StatusKamar
-Tamu --> TipeMember
-Reservasi --> StatusReservasi
-Pembayaran --> MetodePembayaran
-
-' ===== RELASI REPOSITORY, SERVICE, & EXCEPTION =====
-HotelRepository <|.. InMemoryHotelRepository
 HotelService --> Hotel
-HotelService --> HotelRepository
-HotelService ..> ValidasiInputException : throws
-HotelService ..> KamarTidakTersediaException : throws
-HotelService ..> PembayaranGagalException : throws
-
-' ===== RELASI GUI (VIEW -> SERVICE) =====
-Launcher ..> HotelApp : memanggil
-HotelApp *-- DashboardPanel
-HotelApp *-- KamarPanel
-HotelApp *-- TamuPanel
-HotelApp *-- ReservasiPanel
-HotelApp *-- PembayaranPanel
+HotelService ..> HotelException : throws
+Launcher ..> HotelApp : calls
+HotelApp *-- KamarView
+HotelApp *-- TamuView
+HotelApp *-- ReservasiView
 HotelApp --> HotelService
-
-DashboardPanel --> HotelService
-KamarPanel --> HotelService
-TamuPanel --> HotelService
-ReservasiPanel --> HotelService
-PembayaranPanel --> HotelService
+KamarView --> HotelService
+TamuView --> HotelService
+ReservasiView --> HotelService
 @enduml
 ```
 
 ---
 
-## 4. Legenda Singkat Relasi UML (Untuk Narasi Laporan)
+## 3. Legenda Relasi UML (Untuk Narasi Laporan)
 
 | Simbol UML | Jenis Relasi | Contoh di Proyek Ini |
 | :---: | :--- | :--- |
-| **`--\|>`** | **Inheritance (*is-a*)** | `KamarStandard` & `KamarSuite` mewarisi `abstract class Kamar` |
-| **`..\|>`** | **Realization (Interface)** | `Reservasi` mengimplementasikan `Billable`; `InMemoryHotelRepository` mengimplementasikan `HotelRepository` |
+| **`--\|>`** | **Inheritance (*is-a*)** | `KamarStandard` dan `KamarSuite` mewarisi `abstract class Kamar` |
+| **`..\|>`** | **Realization (Interface)** | `Reservasi` mengimplementasikan `Billable` |
 | **`o--`** | **Aggregation (*whole-part* lemah)** | `Hotel` (`1`) menaungi `Kamar` (`1..*`) |
-| **`*--`** | **Composition (*whole-part* kuat)** | `Reservasi` (`1`) memiliki `Pembayaran` (`0..1`) |
+| **`*--`** | **Composition (*whole-part* kuat)** | `Reservasi` (`1`) menciptakan dan memiliki `Pembayaran` (`0..1`) |
 | **`-->`** | **Association (*uses/references*)** | `Reservasi` (`*`) merujuk pada `Tamu` (`1`) dan `Kamar` (`1`) |

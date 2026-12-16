@@ -1,197 +1,72 @@
 package com.hotelreservation.model;
 
-import com.hotelreservation.exception.KamarTidakTersediaException;
-import com.hotelreservation.exception.ValidasiInputException;
-
-import java.text.NumberFormat;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.LinkedHashSet;
-import java.util.List;
-import java.util.Locale;
-import java.util.Objects;
-import java.util.Set;
+import com.hotelreservation.exception.HotelException;
 
 /**
- * Abstract class induk untuk seluruh tipe kamar hotel.
- * Menerapkan enkapsulasi atribut dan method abstrak untuk runtime polymorphism.
+ * Abstract class induk untuk seluruh tipe kamar hotel (Soal 2a & 2b).
+ * Menyediakan enkapsulasi atribut umum dan kontrak polimorfik tarif/fasilitas.
  */
 public abstract class Kamar {
 
-    public static final double BIAYA_SARAPAN = 75_000.0;
-    public static final double BIAYA_VIP_LOUNGE = 200_000.0;
+    public static final String STATUS_TERSEDIA = "Tersedia";
+    public static final String STATUS_DIPESAN = "Dipesan";
+    public static final String STATUS_TERISI = "Terisi";
 
     private String nomorKamar;
-    private String namaKamar;
     private int lantai;
     private double hargaDasar;
     private int kapasitas;
-    private boolean termasukSarapan;
-    private boolean aksesLoungeVIP;
-    private final List<String> daftarFasilitas = new ArrayList<>();
-    private StatusKamar status;
+    private String status;
 
     protected Kamar(String nomorKamar, int lantai, double hargaDasar, int kapasitas)
-            throws ValidasiInputException {
+            throws HotelException {
         setNomorKamar(nomorKamar);
-        setNamaKamar("Kamar " + this.nomorKamar);
         setLantai(lantai);
         setHargaDasar(hargaDasar);
         setKapasitas(kapasitas);
-        this.status = StatusKamar.TERSEDIA;
-    }
-
-    protected Kamar(
-            String nomorKamar,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            List<String> fasilitas) throws ValidasiInputException {
-        this(nomorKamar, namaKamar, lantai, hargaDasar, kapasitas, false, false, fasilitas);
-    }
-
-    protected Kamar(
-            String nomorKamar,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            boolean termasukSarapan,
-            boolean aksesLoungeVIP,
-            List<String> fasilitas) throws ValidasiInputException {
-        setNomorKamar(nomorKamar);
-        setNamaKamar(namaKamar);
-        setLantai(lantai);
-        setHargaDasar(hargaDasar);
-        setKapasitas(kapasitas);
-        setTermasukSarapan(termasukSarapan);
-        setAksesLoungeVIP(aksesLoungeVIP);
-        setDaftarFasilitas(fasilitas);
-        this.status = StatusKamar.TERSEDIA;
+        this.status = STATUS_TERSEDIA;
     }
 
     public abstract double hitungHargaPerMalam();
 
     public abstract String getTipeKamar();
 
-    public abstract List<String> getFasilitas();
+    public abstract String getFasilitas();
 
     public boolean isTersedia() {
-        return status == StatusKamar.TERSEDIA;
+        return STATUS_TERSEDIA.equals(status);
     }
 
-    public void tandaiDipesan() throws KamarTidakTersediaException {
-        if (status != StatusKamar.TERSEDIA) {
-            throw new KamarTidakTersediaException(
-                    "Kamar " + nomorKamar + " tidak tersedia (status: " + status.getLabel() + ").");
-        }
-        this.status = StatusKamar.DIPESAN;
+    public void tandaiDipesan() {
+        this.status = STATUS_DIPESAN;
     }
 
-    public void tandaiTerisi() throws KamarTidakTersediaException {
-        if (status == StatusKamar.TERISI) {
-            throw new KamarTidakTersediaException("Kamar " + nomorKamar + " sedang terisi.");
-        }
-        this.status = StatusKamar.TERISI;
+    public void tandaiTerisi() {
+        this.status = STATUS_TERISI;
     }
 
     public void tandaiTersedia() {
-        this.status = StatusKamar.TERSEDIA;
-    }
-
-    public String getRingkasan() {
-        NumberFormat idr = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
-        return String.format("[%s] %s - Kamar %s (Lt.%d, Maks %d org) - %s/malam [%s]",
-                getTipeKamar(), namaKamar, nomorKamar, lantai, kapasitas,
-                idr.format(hitungHargaPerMalam()), status.getLabel());
+        this.status = STATUS_TERSEDIA;
     }
 
     public String getNomorKamar() {
         return nomorKamar;
     }
 
-    public final void setNomorKamar(String nomorKamar) throws ValidasiInputException {
+    public final void setNomorKamar(String nomorKamar) throws HotelException {
         if (nomorKamar == null || nomorKamar.isBlank()) {
-            throw new ValidasiInputException("Nomor kamar wajib diisi.");
+            throw new HotelException("Nomor kamar wajib diisi.");
         }
-        this.nomorKamar = nomorKamar.trim().toUpperCase(Locale.ROOT);
-    }
-
-    public String getNamaKamar() {
-        return namaKamar;
-    }
-
-    public final void setNamaKamar(String namaKamar) throws ValidasiInputException {
-        if (namaKamar == null || namaKamar.isBlank()) {
-            throw new ValidasiInputException("Nama kamar wajib diisi.");
-        }
-        this.namaKamar = namaKamar.trim();
-    }
-
-    protected List<String> getFasilitasDasar() {
-        return Collections.unmodifiableList(daftarFasilitas);
-    }
-
-    protected List<String> gabungkanFasilitasOpsi() {
-        List<String> fasilitas = new ArrayList<>(daftarFasilitas);
-        if (termasukSarapan && fasilitas.stream().noneMatch(f -> f.equalsIgnoreCase("Sarapan Pagi"))) {
-            fasilitas.add("Sarapan Pagi");
-        }
-        if (aksesLoungeVIP && fasilitas.stream().noneMatch(f -> f.equalsIgnoreCase("Akses VIP Lounge"))) {
-            fasilitas.add("Akses VIP Lounge");
-        }
-        return Collections.unmodifiableList(fasilitas);
-    }
-
-    protected double hitungBiayaOpsiTambahan() {
-        return (termasukSarapan ? BIAYA_SARAPAN : 0.0)
-                + (aksesLoungeVIP ? BIAYA_VIP_LOUNGE : 0.0);
-    }
-
-    public boolean isTermasukSarapan() {
-        return termasukSarapan;
-    }
-
-    public final void setTermasukSarapan(boolean termasukSarapan) {
-        this.termasukSarapan = termasukSarapan;
-    }
-
-    public boolean isAksesLoungeVIP() {
-        return aksesLoungeVIP;
-    }
-
-    public final void setAksesLoungeVIP(boolean aksesLoungeVIP) {
-        this.aksesLoungeVIP = aksesLoungeVIP;
-    }
-
-    public final void setDaftarFasilitas(List<String> fasilitas) throws ValidasiInputException {
-        Set<String> seenLower = new LinkedHashSet<>();
-        List<String> bersih = new ArrayList<>();
-        if (fasilitas != null) {
-            for (String item : fasilitas) {
-                if (item != null && !item.isBlank()) {
-                    String rapi = item.trim();
-                    if (seenLower.add(rapi.toLowerCase(Locale.ROOT))) {
-                        bersih.add(rapi);
-                    }
-                }
-            }
-        }
-        if (bersih.isEmpty()) {
-            throw new ValidasiInputException("Minimal 1 fasilitas kamar wajib diisi.");
-        }
-        this.daftarFasilitas.clear();
-        this.daftarFasilitas.addAll(bersih);
+        this.nomorKamar = nomorKamar.trim();
     }
 
     public int getLantai() {
         return lantai;
     }
 
-    public final void setLantai(int lantai) throws ValidasiInputException {
+    public final void setLantai(int lantai) throws HotelException {
         if (lantai <= 0) {
-            throw new ValidasiInputException("Lantai kamar harus lebih besar dari 0.");
+            throw new HotelException("Lantai harus lebih dari 0.");
         }
         this.lantai = lantai;
     }
@@ -200,9 +75,9 @@ public abstract class Kamar {
         return hargaDasar;
     }
 
-    public final void setHargaDasar(double hargaDasar) throws ValidasiInputException {
+    public final void setHargaDasar(double hargaDasar) throws HotelException {
         if (hargaDasar <= 0) {
-            throw new ValidasiInputException("Harga dasar kamar harus lebih besar dari 0.");
+            throw new HotelException("Harga dasar harus lebih dari 0.");
         }
         this.hargaDasar = hargaDasar;
     }
@@ -211,35 +86,19 @@ public abstract class Kamar {
         return kapasitas;
     }
 
-    public final void setKapasitas(int kapasitas) throws ValidasiInputException {
+    public final void setKapasitas(int kapasitas) throws HotelException {
         if (kapasitas <= 0) {
-            throw new ValidasiInputException("Kapasitas kamar harus lebih besar dari 0.");
+            throw new HotelException("Kapasitas kamar harus lebih dari 0.");
         }
         this.kapasitas = kapasitas;
     }
 
-    public StatusKamar getStatus() {
+    public String getStatus() {
         return status;
     }
 
     @Override
-    public boolean equals(Object obj) {
-        if (this == obj) {
-            return true;
-        }
-        if (!(obj instanceof Kamar other)) {
-            return false;
-        }
-        return Objects.equals(nomorKamar, other.nomorKamar);
-    }
-
-    @Override
-    public int hashCode() {
-        return Objects.hash(nomorKamar);
-    }
-
-    @Override
     public String toString() {
-        return getRingkasan();
+        return "Kamar " + nomorKamar + " (" + getTipeKamar() + ") - Rp" + Math.round(hitungHargaPerMalam());
     }
 }

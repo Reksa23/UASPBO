@@ -1,72 +1,25 @@
 package com.hotelreservation.model;
 
-import com.hotelreservation.exception.ValidasiInputException;
-
-import java.util.List;
+import com.hotelreservation.exception.HotelException;
 
 /**
- * Subclass Kamar bertipe Standard dengan opsi tambahan sarapan pagi,
- * akses VIP Lounge, serta daftar fasilitas fleksibel.
+ * Subclass Kamar tipe Standard dengan opsi sarapan pagi (+Rp75.000/malam).
  */
 public class KamarStandard extends Kamar {
 
-    public static final double BIAYA_SARAPAN = Kamar.BIAYA_SARAPAN;
+    public static final double BIAYA_SARAPAN = 75_000;
 
-    public KamarStandard(
-            String nomorKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            boolean termasukSarapan) throws ValidasiInputException {
-        this(
-                nomorKamar,
-                (nomorKamar == null || nomorKamar.isBlank()) ? "" : "Standard " + nomorKamar.trim(),
-                lantai,
-                hargaDasar,
-                kapasitas,
-                termasukSarapan,
-                false,
-                fasilitasDefault());
-    }
+    private boolean termasukSarapan;
 
-    public KamarStandard(
-            String nomorKamar,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            boolean termasukSarapan,
-            List<String> fasilitas) throws ValidasiInputException {
-        this(nomorKamar, namaKamar, lantai, hargaDasar, kapasitas, termasukSarapan, false, fasilitas);
-    }
-
-    public KamarStandard(
-            String nomorKamar,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            boolean termasukSarapan,
-            boolean aksesLoungeVIP,
-            List<String> fasilitas) throws ValidasiInputException {
-        super(
-                nomorKamar,
-                namaKamar,
-                lantai,
-                hargaDasar,
-                kapasitas,
-                termasukSarapan,
-                aksesLoungeVIP,
-                (fasilitas == null || fasilitas.isEmpty()) ? fasilitasDefault() : fasilitas);
-    }
-
-    public static List<String> fasilitasDefault() {
-        return List.of("AC", "Wi-Fi", "TV LED", "Shower Air Hangat");
+    public KamarStandard(String nomorKamar, int lantai, double hargaDasar, int kapasitas, boolean termasukSarapan)
+            throws HotelException {
+        super(nomorKamar, lantai, hargaDasar, kapasitas);
+        this.termasukSarapan = termasukSarapan;
     }
 
     @Override
     public double hitungHargaPerMalam() {
-        return getHargaDasar() + hitungBiayaOpsiTambahan();
+        return getHargaDasar() + (termasukSarapan ? BIAYA_SARAPAN : 0);
     }
 
     @Override
@@ -75,7 +28,15 @@ public class KamarStandard extends Kamar {
     }
 
     @Override
-    public List<String> getFasilitas() {
-        return gabungkanFasilitasOpsi();
+    public String getFasilitas() {
+        return "AC, Wi-Fi, TV LED" + (termasukSarapan ? ", Sarapan Pagi" : "");
+    }
+
+    public boolean isTermasukSarapan() {
+        return termasukSarapan;
+    }
+
+    public void setTermasukSarapan(boolean termasukSarapan) {
+        this.termasukSarapan = termasukSarapan;
     }
 }

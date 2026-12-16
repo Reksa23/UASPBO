@@ -1,19 +1,18 @@
 package com.hotelreservation.model;
 
-import com.hotelreservation.exception.ValidasiInputException;
-
-import java.util.List;
+import com.hotelreservation.exception.HotelException;
 
 /**
- * Subclass Kamar bertipe Suite mewah dengan tarif 1.5x, layanan butler,
- * opsi sarapan pagi, akses VIP Lounge, dan fasilitas fleksibel.
+ * Subclass Kamar tipe Suite dengan tarif dasar 1.5x, layanan butler,
+ * dan opsi akses VIP Lounge (+Rp200.000/malam).
  */
 public class KamarSuite extends Kamar {
 
-    public static final double FAKTOR_SUITE = 1.50;
-    public static final double BIAYA_VIP_LOUNGE = Kamar.BIAYA_VIP_LOUNGE;
+    public static final double FAKTOR_SUITE = 1.5;
+    public static final double BIAYA_VIP_LOUNGE = 200_000;
 
     private double biayaButler;
+    private boolean aksesLoungeVIP;
 
     public KamarSuite(
             String nomorKamar,
@@ -21,62 +20,15 @@ public class KamarSuite extends Kamar {
             double hargaDasar,
             int kapasitas,
             double biayaButler,
-            boolean aksesLoungeVIP) throws ValidasiInputException {
-        this(
-                nomorKamar,
-                (nomorKamar == null || nomorKamar.isBlank()) ? "" : "Suite " + nomorKamar.trim(),
-                lantai,
-                hargaDasar,
-                kapasitas,
-                biayaButler,
-                false,
-                aksesLoungeVIP,
-                fasilitasDefault());
-    }
-
-    public KamarSuite(
-            String nomorKamar,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            double biayaButler,
-            boolean aksesLoungeVIP,
-            List<String> fasilitas) throws ValidasiInputException {
-        this(nomorKamar, namaKamar, lantai, hargaDasar, kapasitas, biayaButler, false, aksesLoungeVIP, fasilitas);
-    }
-
-    public KamarSuite(
-            String nomorKamar,
-            String namaKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            double biayaButler,
-            boolean termasukSarapan,
-            boolean aksesLoungeVIP,
-            List<String> fasilitas) throws ValidasiInputException {
-        super(
-                nomorKamar,
-                namaKamar,
-                lantai,
-                hargaDasar,
-                kapasitas,
-                termasukSarapan,
-                aksesLoungeVIP,
-                (fasilitas == null || fasilitas.isEmpty()) ? fasilitasDefault() : fasilitas);
+            boolean aksesLoungeVIP) throws HotelException {
+        super(nomorKamar, lantai, hargaDasar, kapasitas);
         setBiayaButler(biayaButler);
-    }
-
-    public static List<String> fasilitasDefault() {
-        return List.of("AC", "Wi-Fi High-Speed", "Smart TV 55\"", "Jacuzzi", "Ruang Tamu Privat", "Layanan Butler");
+        this.aksesLoungeVIP = aksesLoungeVIP;
     }
 
     @Override
     public double hitungHargaPerMalam() {
-        return (getHargaDasar() * FAKTOR_SUITE)
-                + biayaButler
-                + hitungBiayaOpsiTambahan();
+        return (getHargaDasar() * FAKTOR_SUITE) + biayaButler + (aksesLoungeVIP ? BIAYA_VIP_LOUNGE : 0);
     }
 
     @Override
@@ -85,18 +37,26 @@ public class KamarSuite extends Kamar {
     }
 
     @Override
-    public List<String> getFasilitas() {
-        return gabungkanFasilitasOpsi();
+    public String getFasilitas() {
+        return "AC, Wi-Fi, Smart TV, Jacuzzi, Butler" + (aksesLoungeVIP ? ", VIP Lounge" : "");
     }
 
     public double getBiayaButler() {
         return biayaButler;
     }
 
-    public final void setBiayaButler(double biayaButler) throws ValidasiInputException {
+    public final void setBiayaButler(double biayaButler) throws HotelException {
         if (biayaButler < 0) {
-            throw new ValidasiInputException("Biaya layanan butler tidak boleh negatif.");
+            throw new HotelException("Biaya butler tidak boleh negatif.");
         }
         this.biayaButler = biayaButler;
+    }
+
+    public boolean isAksesLoungeVIP() {
+        return aksesLoungeVIP;
+    }
+
+    public void setAksesLoungeVIP(boolean aksesLoungeVIP) {
+        this.aksesLoungeVIP = aksesLoungeVIP;
     }
 }

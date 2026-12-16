@@ -1,71 +1,52 @@
 package com.hotelreservation.model;
 
-import com.hotelreservation.exception.ValidasiInputException;
+import com.hotelreservation.exception.HotelException;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
 /**
- * Representasi properti hotel yang menaungi daftar kamar (relasi Aggregation).
+ * Entitas Hotel yang mengelola koleksi kamar (Aggregation: Hotel o-- Kamar).
  */
 public class Hotel {
 
-    private String namaHotel;
-    private String alamat;
-    private final List<Kamar> daftarKamar;
+    private final String namaHotel;
+    private final String alamat;
+    private final List<Kamar> daftarKamar = new ArrayList<>();
 
-    public Hotel(String namaHotel, String alamat) throws ValidasiInputException {
-        if (namaHotel == null || namaHotel.isBlank()) {
-            throw new ValidasiInputException("Nama hotel wajib diisi.");
-        }
-        if (alamat == null || alamat.isBlank()) {
-            throw new ValidasiInputException("Alamat hotel wajib diisi.");
-        }
-        this.namaHotel = namaHotel.trim();
-        this.alamat = alamat.trim();
-        this.daftarKamar = new ArrayList<>();
+    public Hotel(String namaHotel, String alamat) {
+        this.namaHotel = namaHotel;
+        this.alamat = alamat;
     }
 
-    public void tambahKamar(Kamar kamar) throws ValidasiInputException {
+    public void tambahKamar(Kamar kamar) throws HotelException {
         if (kamar == null) {
-            throw new ValidasiInputException("Data kamar tidak boleh null.");
+            throw new HotelException("Objek kamar tidak boleh kosong.");
         }
-        if (!daftarKamar.contains(kamar)) {
-            daftarKamar.add(kamar);
-        }
+        daftarKamar.add(kamar);
     }
 
     public boolean hapusKamar(String nomorKamar) {
-        if (nomorKamar == null || nomorKamar.isBlank()) {
-            return false;
-        }
-        return daftarKamar.removeIf(k -> k.getNomorKamar().equalsIgnoreCase(nomorKamar.trim()));
+        return daftarKamar.removeIf(k -> k.getNomorKamar().equalsIgnoreCase(nomorKamar));
     }
 
     public List<Kamar> cariKamarTersedia() {
-        List<Kamar> tersedia = new ArrayList<>();
+        List<Kamar> hasil = new ArrayList<>();
         for (Kamar kamar : daftarKamar) {
             if (kamar.isTersedia()) {
-                tersedia.add(kamar);
+                hasil.add(kamar);
             }
         }
-        return Collections.unmodifiableList(tersedia);
+        return hasil;
     }
 
     public double hitungOkupansi() {
         if (daftarKamar.isEmpty()) {
             return 0.0;
         }
-        long terpakai = daftarKamar.stream()
-                .filter(k -> k.getStatus() == StatusKamar.TERISI || k.getStatus() == StatusKamar.DIPESAN)
-                .count();
-        return (terpakai * 100.0) / daftarKamar.size();
-    }
-
-    public String getInfoHotel() {
-        return String.format("%s - %s | Total Kamar: %d | Okupansi: %.1f%%",
-                namaHotel, alamat, daftarKamar.size(), hitungOkupansi());
+        long tidakTersedia = daftarKamar.stream().filter(k -> !k.isTersedia()).count();
+        return (tidakTersedia * 100.0) / daftarKamar.size();
     }
 
     public String getNamaHotel() {
