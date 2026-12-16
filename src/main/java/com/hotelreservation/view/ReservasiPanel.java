@@ -12,6 +12,8 @@ import javafx.collections.FXCollections;
 import javafx.geometry.Pos;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
+import javafx.scene.control.DateCell;
+import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
@@ -92,10 +94,10 @@ public final class ReservasiPanel extends VBox {
 
         lblJumlah.getStyleClass().add("card-subtitle");
 
-        Button btnCheckIn = UiHelper.buatTombol("Check-In", "btn-emerald", IconFactory.CHECK, () -> aksiStatus("checkin"));
+        Button btnCheckIn = UiHelper.buatTombol("Check-In", "btn-emerald", UiHelper.ICON_CHECK, () -> aksiStatus("checkin"));
         Button btnCheckOut = UiHelper.buatTombol("Check-Out", "btn-outline", () -> aksiStatus("checkout"));
         Button btnBatal = UiHelper.buatTombol("Batalkan", "btn-danger-soft", () -> aksiStatus("batal"));
-        Button btnBuat = UiHelper.buatTombol("Buat Reservasi", "btn-accent", IconFactory.PLUS, this::bukaModalBuatReservasi);
+        Button btnBuat = UiHelper.buatTombol("Buat Reservasi", "btn-accent", UiHelper.ICON_PLUS, this::bukaModalBuatReservasi);
 
         Region spBaris2 = new Region();
         HBox.setHgrow(spBaris2, Priority.ALWAYS);
@@ -169,20 +171,45 @@ public final class ReservasiPanel extends VBox {
         lblInfoKamar.setWrapText(true);
         lblInfoKamar.setMaxWidth(Double.MAX_VALUE);
 
-        DateRangeCalendar[] kalenderHolder = new DateRangeCalendar[1];
+        DatePicker dpCheckIn = new DatePicker(LocalDate.now());
+        dpCheckIn.setEditable(false);
+        dpCheckIn.setMaxWidth(Double.MAX_VALUE);
+        dpCheckIn.setDayCellFactory(picker -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                setDisable(empty || item == null || item.isBefore(LocalDate.now()));
+            }
+        });
+
+        DatePicker dpCheckOut = new DatePicker(LocalDate.now().plusDays(1));
+        dpCheckOut.setEditable(false);
+        dpCheckOut.setMaxWidth(Double.MAX_VALUE);
+        dpCheckOut.setDayCellFactory(picker -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate item, boolean empty) {
+                super.updateItem(item, empty);
+                LocalDate batas = (dpCheckIn.getValue() != null) ? dpCheckIn.getValue() : LocalDate.now();
+                setDisable(empty || item == null || !item.isAfter(batas));
+            }
+        });
+
         Runnable segarkanKamarTersedia = () -> {
-            DateRangeCalendar kal = kalenderHolder[0];
-            if (kal == null || !kal.isRentangLengkap()) {
-                lblInfoKamar.setText("Pilih tanggal kedua pada kalender untuk cek ketersediaan...");
+            LocalDate checkIn = dpCheckIn.getValue();
+            LocalDate checkOut = dpCheckOut.getValue();
+            if (checkIn == null || checkOut == null || !checkOut.isAfter(checkIn)) {
+                cbKamar.getItems().clear();
+                lblInfoKamar.setText("Pilih tanggal check-in dan check-out yang valid.");
                 lblInfoKamar.getStyleClass().setAll("badge", "badge-amber");
+                perbaruiBatasTamu.run();
                 return;
             }
             try {
                 Kamar sebelumnya = cbKamar.getValue();
-                List<Kamar> tersedia = service.cariKamarTersedia(kal.getCheckIn(), kal.getCheckOut());
+                List<Kamar> tersedia = service.cariKamarTersedia(checkIn, checkOut);
                 cbKamar.setItems(FXCollections.observableArrayList(tersedia));
                 UiHelper.animasiSorot(cbKamar);
-                long malam = ChronoUnit.DAYS.between(kal.getCheckIn(), kal.getCheckOut());
+                long malam = ChronoUnit.DAYS.between(checkIn, checkOut);
                 if (tersedia.isEmpty()) {
                     cbKamar.getSelectionModel().clearSelection();
                     lblInfoKamar.setText("Tidak ada kamar tersedia pada rentang ini");
@@ -202,31 +229,38 @@ public final class ReservasiPanel extends VBox {
             }
         };
 
-        DateRangeCalendar kalender = new DateRangeCalendar(LocalDate.now(), LocalDate.now().plusDays(1), segarkanKamarTersedia);
-        kalender.setPrefWidth(315);
-        kalender.setMinWidth(305);
-        kalenderHolder[0] = kalender;
+        dpCheckIn.valueProperty().addListener((obs, lama, baru) -> {
+            if (baru != null && (dpCheckOut.getValue() == null || !dpCheckOut.getValue().isAfter(baru))) {
+                dpCheckOut.setValue(baru.plusDays(1));
+            }
+            segarkanKamarTersedia.run();
+        });
+        dpCheckOut.valueProperty().addListener((obs, lama, baru) -> segarkanKamarTersedia.run());
+
         segarkanKamarTersedia.run();
         perbaruiBatasTamu.run();
 
-        VBox kolomKalender = new VBox(5, UiHelper.labelField("Rentang Tanggal Menginap (Check-In & Check-Out)"), kalender);
+        VBox boxCheckIn = new VBox(5, UiHelper.labelField("Tanggal Check-In"), dpCheckIn);
+        VBox boxCheckOut = new VBox(5, UiHelper.labelField("Tanggal Check-Out"), dpCheckOut);
+        HBox.setHgrow(boxCheckIn, Priority.ALWAYS);
+        HBox.setHgrow(boxCheckOut, Priority.ALWAYS);
+        HBox barisTanggal = new HBox(12, boxCheckIn, boxCheckOut);
 
-        VBox kolomDetail = new VBox(
+        VBox layoutForm = new VBox(
                 12,
                 new VBox(5, UiHelper.labelField("Tamu"), cbTamu),
+                barisTanggal,
                 new VBox(5, UiHelper.labelField("Status Ketersediaan"), lblInfoKamar),
                 new VBox(5, UiHelper.labelField("Pilihan Kamar"), cbKamar),
                 new VBox(5, lblJumlahTamu, spJumlah)
         );
-        HBox.setHgrow(kolomDetail, Priority.ALWAYS);
-
-        HBox layoutForm = new HBox(18, kolomKalender, kolomDetail);
-        layoutForm.setAlignment(Pos.TOP_LEFT);
 
         Button btnBatal = UiHelper.buatTombol("Batal", "btn-outline", UiHelper::tutupModal);
         Button btnSimpan = UiHelper.buatTombol("Simpan Reservasi", "btn-gold", () -> {
-            if (!kalender.isRentangLengkap()) {
-                UiHelper.peringatan("Pilih 2 tanggal (check-in dan check-out) pada kalender terlebih dahulu.");
+            LocalDate checkIn = dpCheckIn.getValue();
+            LocalDate checkOut = dpCheckOut.getValue();
+            if (checkIn == null || checkOut == null) {
+                UiHelper.peringatan("Tanggal check-in dan check-out wajib dipilih.");
                 return;
             }
             Tamu tamu = cbTamu.getValue();
@@ -239,8 +273,8 @@ public final class ReservasiPanel extends VBox {
                 Reservasi r = service.buatReservasi(
                         tamu.getIdTamu(),
                         kamar.getNomorKamar(),
-                        kalender.getCheckIn(),
-                        kalender.getCheckOut(),
+                        checkIn,
+                        checkOut,
                         spJumlah.getValue());
                 UiHelper.tutupModal();
                 refresh();
@@ -261,9 +295,9 @@ public final class ReservasiPanel extends VBox {
         VBox isiModal = new VBox(16, layoutForm, aksi);
         UiHelper.bukaModal(
                 "Buat Reservasi Baru",
-                "Klik dua tanggal di kalender terpadu; sistem otomatis menentukan Check-In dan Check-Out.",
+                "Pilih tamu, tanggal menginap, dan kamar tersedia.",
                 isiModal,
-                720);
+                520);
     }
 
     private void aksiStatus(String aksi) {

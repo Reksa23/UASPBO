@@ -5,7 +5,6 @@ import com.hotelreservation.exception.PembayaranGagalException;
 import com.hotelreservation.exception.ValidasiInputException;
 import com.hotelreservation.model.Hotel;
 import com.hotelreservation.model.Kamar;
-import com.hotelreservation.model.KamarKustom;
 import com.hotelreservation.model.KamarStandard;
 import com.hotelreservation.model.KamarSuite;
 import com.hotelreservation.model.MetodePembayaran;
@@ -17,8 +16,6 @@ import com.hotelreservation.model.Tamu;
 import com.hotelreservation.model.TipeMember;
 import com.hotelreservation.repository.HotelRepository;
 
-import java.io.IOException;
-import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -172,38 +169,8 @@ public class HotelService {
         return kamar;
     }
 
-    public Kamar tambahKamarKustom(
-            String nomor,
-            String namaKamar,
-            String tipeKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            double biayaTambahan,
-            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
-        return tambahKamarKustom(
-                nomor, namaKamar, tipeKamar, lantai, hargaDasar, kapasitas, biayaTambahan, false, false, fasilitas);
-    }
-
-    public Kamar tambahKamarKustom(
-            String nomor,
-            String namaKamar,
-            String tipeKamar,
-            int lantai,
-            double hargaDasar,
-            int kapasitas,
-            double biayaTambahan,
-            boolean sarapan,
-            boolean loungeVip,
-            List<String> fasilitas) throws ValidasiInputException, KamarTidakTersediaException {
-        Kamar kamar = new KamarKustom(
-                nomor, namaKamar, tipeKamar, lantai, hargaDasar, kapasitas, biayaTambahan, sarapan, loungeVip, fasilitas);
-        tambahKamar(kamar);
-        return kamar;
-    }
-
     /**
-     * Memilih implementasi subclass Kamar secara fleksibel berdasarkan tipe kamar yang dimasukkan.
+     * Memilih implementasi subclass Kamar berdasarkan tipe kamar (Standard atau Suite).
      */
     public Kamar tambahKamarFleksibel(
             String nomor,
@@ -223,11 +190,11 @@ public class HotelService {
         if ("Suite".equalsIgnoreCase(tipeRapi)) {
             return tambahKamarSuite(nomor, namaKamar, lantai, hargaDasar, kapasitas, biayaTambahan, false, opsiKhusus, fasilitas);
         }
-        return tambahKamarKustom(nomor, namaKamar, tipeRapi, lantai, hargaDasar, kapasitas, biayaTambahan, false, false, fasilitas);
+        throw new ValidasiInputException("Tipe kamar hanya mendukung Standard atau Suite.");
     }
 
     /**
-     * Memilih implementasi subclass Kamar secara fleksibel dengan opsi Sarapan Pagi
+     * Memilih implementasi subclass Kamar (Standard atau Suite) dengan opsi Sarapan Pagi
      * dan Akses VIP Lounge yang tersedia untuk seluruh tipe kamar.
      */
     public Kamar tambahKamarFleksibel(
@@ -251,9 +218,7 @@ public class HotelService {
             return tambahKamarSuite(
                     nomor, namaKamar, lantai, hargaDasar, kapasitas, biayaTambahan, termasukSarapan, aksesLoungeVIP, fasilitas);
         }
-        return tambahKamarKustom(
-                nomor, namaKamar, tipeRapi, lantai, hargaDasar, kapasitas, biayaTambahan,
-                termasukSarapan, aksesLoungeVIP, fasilitas);
+        throw new ValidasiInputException("Tipe kamar hanya mendukung Standard atau Suite.");
     }
 
     public double estimasiHargaPerMalam(String tipeKamar, double hargaDasar, double biayaTambahan, boolean opsiKhusus) {
@@ -282,7 +247,7 @@ public class HotelService {
         if ("Suite".equalsIgnoreCase(rapi)) {
             return (hargaDasar * KamarSuite.FAKTOR_SUITE) + tambahan + biayaOpsi;
         }
-        return hargaDasar + tambahan + biayaOpsi;
+        return 0.0;
     }
 
     public List<String> ambilDaftarTipeKamar() {
@@ -563,20 +528,6 @@ public class HotelService {
             }
         }
         return hasil;
-    }
-
-    public Path eksporKwitansiPdf(String kodeReservasi, Path targetFile)
-            throws ValidasiInputException, IOException {
-        if (targetFile == null) {
-            throw new ValidasiInputException("Lokasi file PDF tujuan wajib dipilih.");
-        }
-        Reservasi reservasi = cariReservasi(kodeReservasi);
-        Pembayaran pembayaran = reservasi.getPembayaran();
-        if (pembayaran == null || !pembayaran.isLunas()) {
-            throw new ValidasiInputException(
-                    "Reservasi " + reservasi.getKodeReservasi() + " belum memiliki pembayaran lunas.");
-        }
-        return KwitansiPdfExporter.eksporPdf(hotel, reservasi, pembayaran, targetFile);
     }
 
     public int hitungJumlahKamarTersedia() {

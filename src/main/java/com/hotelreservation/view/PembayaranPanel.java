@@ -13,7 +13,6 @@ import javafx.geometry.Insets;
 import javafx.geometry.Pos;
 import javafx.print.PageLayout;
 import javafx.print.PrinterJob;
-import javafx.scene.Group;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
@@ -29,16 +28,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
-import javafx.scene.paint.Color;
-import javafx.scene.shape.SVGPath;
-import javafx.scene.shape.StrokeLineCap;
-import javafx.scene.shape.StrokeLineJoin;
 import javafx.scene.transform.Scale;
 import javafx.stage.FileChooser;
 
 import java.awt.Desktop;
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.format.DateTimeFormatter;
@@ -82,7 +78,7 @@ public final class PembayaranPanel extends HBox {
     private Pembayaran kwitansiAktif;
     private Button btnSalin;
     private Button btnCetak;
-    private Button btnUnduhPdf;
+    private Button btnSimpanTxt;
     private boolean sedangRefresh;
 
     private final TableView<Pembayaran> tabelRiwayat = new TableView<>();
@@ -183,7 +179,7 @@ public final class PembayaranPanel extends HBox {
     }
 
     private VBox buatKartuInvoice() {
-        StackPane invIcon = new StackPane(IconFactory.buat(IconFactory.CROWN, 16));
+        StackPane invIcon = new StackPane(UiHelper.buatIkon(UiHelper.ICON_CROWN, 16));
         invIcon.getStyleClass().add("invoice-icon");
         Label hotelTitle = new Label("GRAND NUSANTARA HOTEL");
         hotelTitle.getStyleClass().add("invoice-hotel-name");
@@ -227,12 +223,12 @@ public final class PembayaranPanel extends HBox {
         totalBox.getStyleClass().add("invoice-total-box");
 
         this.btnSalin = UiHelper.buatTombol("Salin Teks", "btn-outline-sm", this::aksiSalinKwitansi);
-        this.btnCetak = UiHelper.buatTombol("Cetak Kuitansi", "btn-outline-sm", IconFactory.PRINTER, this::aksiCetakKwitansi);
-        this.btnUnduhPdf = UiHelper.buatTombol("Unduh PDF", "btn-gold", IconFactory.DOWNLOAD, this::aksiUnduhPdf);
+        this.btnCetak = UiHelper.buatTombol("Cetak Kuitansi", "btn-outline-sm", UiHelper.ICON_PRINTER, this::aksiCetakKwitansi);
+        this.btnSimpanTxt = UiHelper.buatTombol("Simpan Kwitansi (.txt)", "btn-gold", UiHelper.ICON_DOWNLOAD, this::aksiSimpanKwitansiTxt);
 
         Region spAksi = new Region();
         HBox.setHgrow(spAksi, Priority.ALWAYS);
-        HBox aksiInvoice = new HBox(8, btnSalin, btnCetak, spAksi, btnUnduhPdf);
+        HBox aksiInvoice = new HBox(8, btnSalin, btnCetak, spAksi, btnSimpanTxt);
         aksiInvoice.setAlignment(Pos.CENTER_LEFT);
 
         VBox ticket = new VBox(12, header, new Separator(), grid, totalBox, aksiInvoice);
@@ -371,8 +367,8 @@ public final class PembayaranPanel extends HBox {
         if (btnCetak != null) {
             btnCetak.setDisable(!siapCetak);
         }
-        if (btnUnduhPdf != null) {
-            btnUnduhPdf.setDisable(!siapCetak);
+        if (btnSimpanTxt != null) {
+            btnSimpanTxt.setDisable(!siapCetak);
         }
     }
 
@@ -457,15 +453,15 @@ public final class PembayaranPanel extends HBox {
         UiHelper.info("Teks kwitansi " + kwitansiAktif.getIdPembayaran() + " berhasil disalin ke clipboard.");
     }
 
-    private void aksiUnduhPdf() {
+    private void aksiSimpanKwitansiTxt() {
         if (kwitansiAktif == null || !kwitansiAktif.isLunas()) {
-            UiHelper.peringatan("Kuitansi hanya dapat diunduh ke PDF setelah nominal pembayaran fix dan transaksi LUNAS.");
+            UiHelper.peringatan("Kwitansi hanya dapat disimpan setelah nominal pembayaran fix dan transaksi LUNAS.");
             return;
         }
         FileChooser chooser = new FileChooser();
-        chooser.setTitle("Simpan Kuitansi Pembayaran (PDF)");
-        chooser.setInitialFileName("Kwitansi-" + kwitansiAktif.getIdPembayaran() + "-" + kwitansiAktif.getKodeReservasi() + ".pdf");
-        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Dokumen PDF (*.pdf)", "*.pdf"));
+        chooser.setTitle("Simpan Kwitansi Pembayaran (.txt)");
+        chooser.setInitialFileName("Kwitansi-" + kwitansiAktif.getIdPembayaran() + "-" + kwitansiAktif.getKodeReservasi() + ".txt");
+        chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Dokumen Teks (*.txt)", "*.txt"));
 
         Path downloads = Path.of(System.getProperty("user.home"), "Downloads");
         Path dirAwal = Files.isDirectory(downloads) ? downloads : Path.of(System.getProperty("user.home"));
@@ -477,50 +473,48 @@ public final class PembayaranPanel extends HBox {
         }
 
         Path tujuan = file.toPath();
-        if (!tujuan.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".pdf")) {
-            tujuan = Path.of(tujuan + ".pdf");
+        if (!tujuan.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".txt")) {
+            tujuan = Path.of(tujuan + ".txt");
         }
 
         try {
-            service.eksporKwitansiPdf(kwitansiAktif.getKodeReservasi(), tujuan);
-            final Path filePdf = tujuan.toAbsolutePath();
+            Files.writeString(tujuan, kwitansiAktif.cetakKwitansi(), StandardCharsets.UTF_8);
+            final Path fileTxt = tujuan.toAbsolutePath();
             UiHelper.infoDenganAksi(
-                    "Kuitansi PDF Terunduh",
-                    filePdf.getFileName().toString() + " berhasil disimpan.",
-                    "Buka PDF",
-                    () -> bukaFilePdf(filePdf),
+                    "Kwitansi Tersimpan",
+                    fileTxt.getFileName().toString() + " berhasil disimpan.",
+                    "Buka File",
+                    () -> bukaFile(fileTxt),
                     "Buka Folder",
-                    () -> bukaFolderFile(filePdf));
-        } catch (ValidasiInputException e) {
-            UiHelper.peringatan(e.getMessage());
+                    () -> bukaFolderFile(fileTxt));
         } catch (IOException e) {
-            UiHelper.error("Gagal menyimpan PDF: " + e.getMessage());
+            UiHelper.error("Gagal menyimpan kwitansi: " + e.getMessage());
         }
     }
 
-    private void bukaFilePdf(Path filePdf) {
+    private void bukaFile(Path targetFile) {
         try {
             if (Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
-                Desktop.getDesktop().open(filePdf.toFile());
+                Desktop.getDesktop().open(targetFile.toFile());
                 return;
             }
             if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
-                new ProcessBuilder("cmd", "/c", "start", "", filePdf.toString()).start();
+                new ProcessBuilder("cmd", "/c", "start", "", targetFile.toString()).start();
                 return;
             }
             UiHelper.peringatan("Sistem operasi tidak mendukung pembukaan file otomatis.");
         } catch (IOException | UnsupportedOperationException e) {
-            UiHelper.error("Tidak dapat membuka file PDF: " + e.getMessage());
+            UiHelper.error("Tidak dapat membuka file: " + e.getMessage());
         }
     }
 
-    private void bukaFolderFile(Path filePdf) {
+    private void bukaFolderFile(Path targetFile) {
         try {
             if (System.getProperty("os.name", "").toLowerCase(Locale.ROOT).contains("win")) {
-                new ProcessBuilder("explorer.exe", "/select," + filePdf.toString()).start();
+                new ProcessBuilder("explorer.exe", "/select," + targetFile.toString()).start();
                 return;
             }
-            Path folder = filePdf.getParent();
+            Path folder = targetFile.getParent();
             if (folder != null && Desktop.isDesktopSupported() && Desktop.getDesktop().isSupported(Desktop.Action.OPEN)) {
                 Desktop.getDesktop().open(folder.toFile());
                 return;
@@ -538,7 +532,7 @@ public final class PembayaranPanel extends HBox {
         }
         PrinterJob job = PrinterJob.createPrinterJob();
         if (job == null) {
-            UiHelper.peringatan("Printer tidak ditemukan pada perangkat ini. Gunakan tombol Unduh PDF untuk menyimpan kuitansi.");
+            UiHelper.peringatan("Printer tidak ditemukan pada perangkat ini. Gunakan tombol Simpan Kwitansi (.txt).");
             return;
         }
         boolean disetujui = job.showPrintDialog(getScene() != null ? getScene().getWindow() : null);
@@ -626,7 +620,8 @@ public final class PembayaranPanel extends HBox {
                 2,
                 labelCetak("Jakarta, " + p.getTanggalBayar().format(FMT_TANGGAL)),
                 labelCetak("Penanggung Jawab,"),
-                buatTtdCetak(),
+                ruangTtd(),
+                nilaiCetak("_________________________"),
                 nilaiCetak("Front Office Manager"),
                 labelCetak(hotel.getNamaHotel())
         );
@@ -658,44 +653,6 @@ public final class PembayaranPanel extends HBox {
         Region ruang = new Region();
         ruang.setMinHeight(36);
         return ruang;
-    }
-
-    private StackPane buatTtdCetak() {
-        Color tinta = Color.rgb(17, 37, 70);
-        // Koordinat SVG (Y mengarah ke bawah: svgY = 40 - pdfY) mencerminkan goresan pulpen pada PDF
-        SVGPath kapital = buatGoresanSvg(
-                "M12 34 C17 22 26 11 28 4 C29 0 23 -1 20 2 C16 13 12 26 9 38 "
-                        + "C6 30 11 20 15 17 C25 9 39 7 36 10 C32 14 22 20 24 23",
-                1.65, tinta);
-        SVGPath tubuh = buatGoresanSvg(
-                "M24 23 C28 27 33 33 38 33 C41 32 42 24 44 25 C46 26 45 32 48 32 "
-                        + "C53 28 61 9 58 7 C55 6 51 26 54 32 C57 31 59 24 62 24 "
-                        + "C65 25 64 32 66 32 C69 31 71 25 73 25 C75 26 75 31 77 33 "
-                        + "C79 38 78 45 75 45 C71 45 74 33 85 27 "
-                        + "C89 22 94 16 93 18 C91 23 93 31 96 31 C99 31 101 25 104 25 "
-                        + "C106 26 107 32 109 32 C112 31 114 27 117 27 C123 26 129 25 134 24",
-                1.3, tinta);
-        SVGPath aksenParaf = buatGoresanSvg(
-                "M50 16 C57 14 64 13 70 12 M24 38 C56 41 92 38 118 36 C121 35.5 124 35 126 35",
-                1.05, tinta);
-
-        Group grup = new Group(kapital, tubuh, aksenParaf);
-        StackPane wadah = new StackPane(grup);
-        wadah.setAlignment(Pos.CENTER_LEFT);
-        wadah.setMinHeight(42);
-        wadah.setPrefHeight(42);
-        return wadah;
-    }
-
-    private SVGPath buatGoresanSvg(String path, double tebal, Color warna) {
-        SVGPath svg = new SVGPath();
-        svg.setContent(path);
-        svg.setFill(Color.TRANSPARENT);
-        svg.setStroke(warna);
-        svg.setStrokeWidth(tebal);
-        svg.setStrokeLineCap(StrokeLineCap.ROUND);
-        svg.setStrokeLineJoin(StrokeLineJoin.ROUND);
-        return svg;
     }
 
     public void refresh() {

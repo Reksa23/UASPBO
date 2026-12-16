@@ -106,7 +106,7 @@ public final class DashboardPanel extends ScrollPane {
 
         lblBannerChip.getStyleClass().addAll("badge", "badge-gold");
 
-        Button btnBuat = UiHelper.buatTombol("Buat Reservasi Baru", "btn-accent", IconFactory.PLUS,
+        Button btnBuat = UiHelper.buatTombol("Buat Reservasi Baru", "btn-accent", UiHelper.ICON_PLUS,
                 () -> onNavigate.accept("reservasi"));
 
         Region spacer = new Region();
@@ -119,11 +119,11 @@ public final class DashboardPanel extends ScrollPane {
     }
 
     private HBox buatBarisKpi() {
-        VBox kpi1 = buatKartuKpi("Total Kamar", IconFactory.KAMAR, "kpi-icon-gold", lblTotalKamar, lblDetailKamar);
+        VBox kpi1 = buatKartuKpi("Total Kamar", UiHelper.ICON_KAMAR, "kpi-icon-gold", lblTotalKamar, lblDetailKamar);
         Label noteTersedia = new Label("Siap menerima tamu hari ini");
-        VBox kpi2 = buatKartuKpi("Kamar Tersedia", IconFactory.CHECK_CIRCLE, "kpi-icon-emerald", lblKamarTersedia, noteTersedia);
+        VBox kpi2 = buatKartuKpi("Kamar Tersedia", UiHelper.ICON_CHECK_CIRCLE, "kpi-icon-emerald", lblKamarTersedia, noteTersedia);
 
-        StackPane iconOkupansi = IconFactory.buatKotakKpi(IconFactory.TRENDING_UP, "kpi-icon-amber");
+        StackPane iconOkupansi = UiHelper.buatKotakKpi(UiHelper.ICON_TRENDING_UP, "kpi-icon-amber");
         Label judulOkupansi = new Label("Tingkat Okupansi");
         judulOkupansi.getStyleClass().add("kpi-label");
         HBox topOkupansi = new HBox(10, iconOkupansi, judulOkupansi);
@@ -136,7 +136,7 @@ public final class DashboardPanel extends ScrollPane {
         VBox kpi3 = new VBox(10, topOkupansi, lblOkupansi, pbOkupansi);
         kpi3.getStyleClass().add("kpi-card");
 
-        VBox kpi4 = buatKartuKpi("Pendapatan Lunas", IconFactory.WALLET, "kpi-icon-blue", lblPendapatan, lblReservasiAktif);
+        VBox kpi4 = buatKartuKpi("Pendapatan Lunas", UiHelper.ICON_WALLET, "kpi-icon-blue", lblPendapatan, lblReservasiAktif);
         lblPendapatan.getStyleClass().remove("kpi-value");
         lblPendapatan.getStyleClass().add("kpi-value-small");
 
@@ -154,7 +154,7 @@ public final class DashboardPanel extends ScrollPane {
     }
 
     private VBox buatKartuKpi(String judul, String iconPath, String iconStyle, Label nilai, Label catatan) {
-        StackPane icon = IconFactory.buatKotakKpi(iconPath, iconStyle);
+        StackPane icon = UiHelper.buatKotakKpi(iconPath, iconStyle);
         Label lblJudul = new Label(judul);
         lblJudul.getStyleClass().add("kpi-label");
         HBox header = new HBox(10, icon, lblJudul);

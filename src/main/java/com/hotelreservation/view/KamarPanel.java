@@ -3,7 +3,6 @@ package com.hotelreservation.view;
 import com.hotelreservation.exception.KamarTidakTersediaException;
 import com.hotelreservation.exception.ValidasiInputException;
 import com.hotelreservation.model.Kamar;
-import com.hotelreservation.model.KamarKustom;
 import com.hotelreservation.model.KamarStandard;
 import com.hotelreservation.model.KamarSuite;
 import com.hotelreservation.service.HotelService;
@@ -77,7 +76,7 @@ public final class KamarPanel extends VBox {
 
         lblJumlah.getStyleClass().add("card-subtitle");
 
-        Button btnTambah = UiHelper.buatTombol("Tambah Kamar", "btn-accent", IconFactory.PLUS, this::bukaModalTambahKamar);
+        Button btnTambah = UiHelper.buatTombol("Tambah Kamar", "btn-accent", UiHelper.ICON_PLUS, this::bukaModalTambahKamar);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
@@ -182,11 +181,9 @@ public final class KamarPanel extends VBox {
     }
 
     private void bukaModalTambahKamar() {
-        ComboBox<String> cbTipe = new ComboBox<>(FXCollections.observableArrayList(
-                "Standard", "Suite", "Deluxe", "Executive", "Family", "Penthouse"));
-        cbTipe.setEditable(true);
+        ComboBox<String> cbTipe = new ComboBox<>(FXCollections.observableArrayList("Standard", "Suite"));
+        cbTipe.setEditable(false);
         cbTipe.setValue("Standard");
-        cbTipe.getEditor().setText("Standard");
         cbTipe.setMaxWidth(Double.MAX_VALUE);
 
         TextField tfNama = new TextField();
@@ -214,7 +211,7 @@ public final class KamarPanel extends VBox {
         lblEstimasiHarga.getStyleClass().add("modal-price-val");
 
         Runnable perbaruiEstimasi = () -> {
-            String tipe = cbTipe.getEditor().getText() == null ? "" : cbTipe.getEditor().getText().trim();
+            String tipe = cbTipe.getValue() == null ? "" : cbTipe.getValue().trim();
             try {
                 double harga = Double.parseDouble(tfHarga.getText().trim());
                 double tambahan = tfBiayaTambahan.isDisabled() || tfBiayaTambahan.getText().isBlank()
@@ -320,25 +317,18 @@ public final class KamarPanel extends VBox {
         Button btnTambahFas = UiHelper.buatTombol("Tambah", "btn-outline-sm", submitFasilitasInput);
 
         Runnable sesuaikanTipe = () -> {
-            String tipe = cbTipe.getEditor().getText() == null ? "" : cbTipe.getEditor().getText().trim();
+            String tipe = cbTipe.getValue() == null ? "" : cbTipe.getValue().trim();
             boolean suite = "Suite".equalsIgnoreCase(tipe);
-            boolean standard = "Standard".equalsIgnoreCase(tipe);
 
-            if (standard) {
+            if (!suite) {
                 lblBiayaTambahan.setText("Biaya Butler (Khusus Suite)");
                 tfBiayaTambahan.setDisable(true);
                 tfBiayaTambahan.setText("0");
-            } else if (suite) {
+            } else {
                 lblBiayaTambahan.setText("Biaya Layanan Butler (Rp)");
                 tfBiayaTambahan.setDisable(false);
                 if ("0".equals(tfBiayaTambahan.getText().trim()) || tfBiayaTambahan.getText().isBlank()) {
                     tfBiayaTambahan.setText("150000");
-                }
-            } else {
-                lblBiayaTambahan.setText("Biaya Tambahan / Layanan (Rp)");
-                tfBiayaTambahan.setDisable(false);
-                if (tfBiayaTambahan.getText().isBlank()) {
-                    tfBiayaTambahan.setText("0");
                 }
             }
 
@@ -351,7 +341,6 @@ public final class KamarPanel extends VBox {
         };
 
         cbTipe.setOnAction(e -> sesuaikanTipe.run());
-        cbTipe.getEditor().textProperty().addListener((obs, lama, baru) -> sesuaikanTipe.run());
         tfHarga.textProperty().addListener((obs, lama, baru) -> perbaruiEstimasi.run());
         tfBiayaTambahan.textProperty().addListener((obs, lama, baru) -> perbaruiEstimasi.run());
         cbSarapan.setOnAction(e -> perbaruiEstimasi.run());
@@ -359,7 +348,7 @@ public final class KamarPanel extends VBox {
         sesuaikanTipe.run();
 
         Button btnResetFas = UiHelper.buatTombol("Reset", "btn-chip-reset", () -> {
-            String tipe = cbTipe.getEditor().getText() == null ? "" : cbTipe.getEditor().getText().trim();
+            String tipe = cbTipe.getValue() == null ? "" : cbTipe.getValue().trim();
             fasilitasDipilih.clear();
             fasilitasDipilih.addAll(defaultFasilitasUntukTipe(tipe));
             dieditManual[0] = false;
@@ -375,7 +364,7 @@ public final class KamarPanel extends VBox {
             gridKiri.getColumnConstraints().add(col);
         }
 
-        gridKiri.add(new VBox(4, UiHelper.labelField("Tipe Kamar (Pilih / Ketik)"), cbTipe), 0, 0);
+        gridKiri.add(new VBox(4, UiHelper.labelField("Tipe Kamar"), cbTipe), 0, 0);
         gridKiri.add(new VBox(4, UiHelper.labelField("Nomor Kamar"), tfNomor), 1, 0);
         gridKiri.add(new VBox(4, UiHelper.labelField("Lantai"), tfLantai), 0, 1);
         gridKiri.add(new VBox(4, UiHelper.labelField("Kapasitas Maksimal"), tfKapasitas), 1, 1);
@@ -427,7 +416,7 @@ public final class KamarPanel extends VBox {
         Button btnBatal = UiHelper.buatTombol("Batal", "btn-outline", UiHelper::tutupModal);
         Button btnSimpan = UiHelper.buatTombol("Simpan Kamar", "btn-gold", () -> {
             try {
-                String tipe = cbTipe.getEditor().getText() == null ? "" : cbTipe.getEditor().getText().trim();
+                String tipe = cbTipe.getValue() == null ? "" : cbTipe.getValue().trim();
                 int lantai = Integer.parseInt(tfLantai.getText().trim());
                 int kapasitas = Integer.parseInt(tfKapasitas.getText().trim());
                 double harga = Double.parseDouble(tfHarga.getText().trim());
@@ -467,20 +456,17 @@ public final class KamarPanel extends VBox {
         VBox isiModal = new VBox(14, layoutDuaKolom, footer);
         UiHelper.bukaModal(
                 "Tambah Kamar Baru",
-                "Atur detail kamar, tipe kustom, serta fasilitas secara fleksibel.",
+                "Atur detail kamar Standard atau Suite beserta fasilitasnya.",
                 isiModal,
                 820);
     }
 
     private List<String> defaultFasilitasUntukTipe(String tipe) {
         String rapi = (tipe == null) ? "" : tipe.trim().toLowerCase(Locale.ROOT);
-        if ("standard".equals(rapi)) {
-            return KamarStandard.fasilitasDefault();
-        }
         if ("suite".equals(rapi)) {
             return KamarSuite.fasilitasDefault();
         }
-        return KamarKustom.fasilitasDefault();
+        return KamarStandard.fasilitasDefault();
     }
 
     private void aksiHapusKamar(Kamar kamar) {

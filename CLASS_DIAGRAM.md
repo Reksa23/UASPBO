@@ -1,7 +1,7 @@
 # Class Diagram — Sistem Reservasi Hotel (Grand Nusantara Hotel)
 
 > **Mata Kuliah:** Pemrograman Berorientasi Objek (INF124308) — UAS Semester Ganjil TA. 2026/2027  
-> **Cakupan:** Sinkron 100% dengan seluruh **30 file Java** final pada proyek (`model`, `exception`, `repository`, `service`, `view`, `HotelApp`, `Launcher`).  
+> **Cakupan:** Sinkron 100% dengan seluruh **26 file Java** final pada proyek (`model`, `exception`, `repository`, `service`, `view`, `HotelApp`, `Launcher`).  
 > **Cara Render:**
 > - **Mermaid:** Buka file ini di GitHub, Notion, Mermaid Live Editor (`mermaid.live`), atau VS Code Markdown Preview (dengan ekstensi Mermaid).
 > - **PlantUML:** Salin blok PlantUML ke `planttext.com` atau ekstensi PlantUML di VS Code / IntelliJ untuk ekspor PNG/SVG resolusi tinggi ke laporan.
@@ -10,7 +10,7 @@
 
 ## 1. Class Diagram Domain Model & Relasi OOP (Mermaid — Acuan Soal 1a & 2a/2b)
 
-Diagram ini menyoroti **8 class domain utama** (`Hotel`, `abstract Kamar`, `KamarStandard`, `KamarSuite`, `KamarKustom`, `Tamu`, `Reservasi`, `Pembayaran`), **1 interface** (`Billable`), dan **4 enum** (`StatusKamar`, `StatusReservasi`, `MetodePembayaran`, `TipeMember`) beserta seluruh relasi **Inheritance**, **Realization**, **Aggregation**, **Composition**, dan **Association**.
+Diagram ini menyoroti **7 class domain utama** (`Hotel`, `abstract Kamar`, `KamarStandard`, `KamarSuite`, `Tamu`, `Reservasi`, `Pembayaran`), **1 interface** (`Billable`), dan **4 enum** (`StatusKamar`, `StatusReservasi`, `MetodePembayaran`, `TipeMember`) beserta seluruh relasi **Inheritance**, **Realization**, **Aggregation**, **Composition**, dan **Association**.
 
 ```mermaid
 classDiagram
@@ -116,16 +116,6 @@ classDiagram
         +isAksesLoungeVIP() boolean
     }
 
-    class KamarKustom {
-        -tipeKamar: String
-        -biayaTambahan: double
-        +hitungHargaPerMalam() double
-        +getTipeKamar() String
-        +getFasilitas() List~String~
-        +getBiayaTambahan() double
-        +setTipeKamar(tipeKamar: String) void
-    }
-
     class Tamu {
         -idTamu: String
         -nama: String
@@ -178,7 +168,6 @@ classDiagram
     %% Inheritance (Generalization)
     Kamar <|-- KamarStandard
     Kamar <|-- KamarSuite
-    Kamar <|-- KamarKustom
 
     %% Interface Realization
     Billable <|.. Reservasi
@@ -248,7 +237,6 @@ classDiagram
         +tambahKamar(kamar: Kamar) void
         +tambahKamarStandard(...) Kamar
         +tambahKamarSuite(...) Kamar
-        +tambahKamarKustom(...) Kamar
         +tambahKamarFleksibel(...) Kamar
         +ambilDaftarTipeKamar() List~String~
         +cariKamar(kataKunci: String, filterTipe: String) List~Kamar~
@@ -268,14 +256,9 @@ classDiagram
         +hitungEstimasiTotalBayar(kode: String, metode: MetodePembayaran) double
         +prosesPembayaran(kode: String, metode: MetodePembayaran, nominal: double) Pembayaran
         +ambilRiwayatPembayaran() List~Pembayaran~
-        +eksporKwitansiPdf(kodeReservasi: String, targetFile: Path) Path
         +hitungJumlahKamarTersedia() int
         +hitungJumlahReservasiAktif() long
         +hitungTotalPendapatan() double
-    }
-
-    class KwitansiPdfExporter {
-        +eksporPdf(hotel: Hotel, reservasi: Reservasi, pembayaran: Pembayaran, targetFile: Path) Path
     }
 
     class Launcher {
@@ -308,16 +291,6 @@ classDiagram
         +refresh() void
     }
 
-    class DateRangeCalendar {
-        -bulanTampil: YearMonth
-        -checkIn: LocalDate
-        -checkOut: LocalDate
-        +pilihTanggal(tanggal: LocalDate) void
-        +getCheckIn() LocalDate
-        +getCheckOut() LocalDate
-        +isRentangLengkap() boolean
-    }
-
     class PembayaranPanel {
         -service: HotelService
         +refresh() void
@@ -330,16 +303,11 @@ classDiagram
         +error(pesan: String) void
         +bukaModal(...) void
         +konfirmasi(...) void
-    }
-
-    class IconFactory {
-        +buat(svgData: String, ukuran: double) StackPane
-        +buatKotakKpi(svgData: String, styleClass: String) StackPane
+        +buatIkon(svgData: String, ukuran: double) StackPane
     }
 
     HotelRepository <|.. InMemoryHotelRepository
     HotelService --> HotelRepository : DIP
-    HotelService ..> KwitansiPdfExporter : PDF 1.4
     HotelService ..> ValidasiInputException : throws
     HotelService ..> KamarTidakTersediaException : throws
     HotelService ..> PembayaranGagalException : throws
@@ -356,16 +324,13 @@ classDiagram
     KamarPanel --> HotelService
     TamuPanel --> HotelService
     ReservasiPanel --> HotelService
-ReservasiPanel *-- DateRangeCalendar
     PembayaranPanel --> HotelService
 
     DashboardPanel ..> UiHelper
     KamarPanel ..> UiHelper
     TamuPanel ..> UiHelper
     ReservasiPanel ..> UiHelper
-    ReservasiPanel *-- DateRangeCalendar
     PembayaranPanel ..> UiHelper
-    UiHelper ..> IconFactory
 ```
 
 ---
@@ -496,17 +461,6 @@ package "com.hotelreservation.model" {
         + isAksesLoungeVIP(): boolean
     }
 
-    class KamarKustom {
-        - tipeKamar: String
-        - biayaTambahan: double
-        --
-        + hitungHargaPerMalam(): double
-        + getTipeKamar(): String
-        + getFasilitas(): List<String>
-        + getBiayaTambahan(): double
-        + setTipeKamar(tipeKamar: String): void
-    }
-
     class Tamu {
         - idTamu: String
         - nama: String
@@ -592,7 +546,6 @@ package "com.hotelreservation.service" {
         + tambahKamar(kamar: Kamar): void
         + tambahKamarStandard(...): Kamar
         + tambahKamarSuite(...): Kamar
-        + tambahKamarKustom(...): Kamar
         + tambahKamarFleksibel(...): Kamar
         + ambilDaftarTipeKamar(): List<String>
         + cariKamar(kataKunci: String, filterTipe: String): List<Kamar>
@@ -612,14 +565,9 @@ package "com.hotelreservation.service" {
         + hitungEstimasiTotalBayar(kode: String, metode: MetodePembayaran): double
         + prosesPembayaran(kode: String, metode: MetodePembayaran, nominal: double): Pembayaran
         + ambilRiwayatPembayaran(): List<Pembayaran>
-        + eksporKwitansiPdf(kodeReservasi: String, targetFile: Path): Path
         + hitungJumlahKamarTersedia(): int
         + hitungJumlahReservasiAktif(): long
         + hitungTotalPendapatan(): double
-    }
-
-    class KwitansiPdfExporter {
-        + {static} eksporPdf(hotel: Hotel, reservasi: Reservasi, pembayaran: Pembayaran, targetFile: Path): Path
     }
 }
 
@@ -640,15 +588,6 @@ package "com.hotelreservation.view" {
         - service: HotelService
         + refresh(): void
     }
-    class DateRangeCalendar {
-        - bulanTampil: YearMonth
-        - checkIn: LocalDate
-        - checkOut: LocalDate
-        + pilihTanggal(tanggal: LocalDate): void
-        + getCheckIn(): LocalDate
-        + getCheckOut(): LocalDate
-        + isRentangLengkap(): boolean
-    }
     class PembayaranPanel {
         - service: HotelService
         + refresh(): void
@@ -660,10 +599,7 @@ package "com.hotelreservation.view" {
         + {static} error(pesan: String): void
         + {static} bukaModal(...): void
         + {static} konfirmasi(...): void
-    }
-    class IconFactory {
-        + {static} buat(svgData: String, ukuran: double): StackPane
-        + {static} buatKotakKpi(svgData: String, styleClass: String): StackPane
+        + {static} buatIkon(svgData: String, ukuran: double): StackPane
     }
 }
 
@@ -681,7 +617,6 @@ package "com.hotelreservation" {
 ' ===== RELASI OOP DOMAIN =====
 KamarStandard --|> Kamar
 KamarSuite --|> Kamar
-KamarKustom --|> Kamar
 Reservasi ..|> Billable
 
 Hotel "1" o-- "1..*" Kamar : mengelola >
@@ -698,7 +633,6 @@ Pembayaran --> MetodePembayaran
 HotelRepository <|.. InMemoryHotelRepository
 HotelService --> Hotel
 HotelService --> HotelRepository
-HotelService ..> KwitansiPdfExporter : PDF 1.4
 HotelService ..> ValidasiInputException : throws
 HotelService ..> KamarTidakTersediaException : throws
 HotelService ..> PembayaranGagalException : throws
@@ -716,9 +650,7 @@ DashboardPanel --> HotelService
 KamarPanel --> HotelService
 TamuPanel --> HotelService
 ReservasiPanel --> HotelService
-ReservasiPanel *-- DateRangeCalendar
 PembayaranPanel --> HotelService
-UiHelper ..> IconFactory
 @enduml
 ```
 
@@ -728,7 +660,7 @@ UiHelper ..> IconFactory
 
 | Simbol UML | Jenis Relasi | Contoh di Proyek Ini |
 | :---: | :--- | :--- |
-| **`--\|>`** | **Inheritance (*is-a*)** | `KamarStandard`, `KamarSuite`, & `KamarKustom` mewarisi `abstract class Kamar` |
+| **`--\|>`** | **Inheritance (*is-a*)** | `KamarStandard` & `KamarSuite` mewarisi `abstract class Kamar` |
 | **`..\|>`** | **Realization (Interface)** | `Reservasi` mengimplementasikan `Billable`; `InMemoryHotelRepository` mengimplementasikan `HotelRepository` |
 | **`o--`** | **Aggregation (*whole-part* lemah)** | `Hotel` (`1`) menaungi `Kamar` (`1..*`) |
 | **`*--`** | **Composition (*whole-part* kuat)** | `Reservasi` (`1`) memiliki `Pembayaran` (`0..1`) |

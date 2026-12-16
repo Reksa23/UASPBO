@@ -15,6 +15,7 @@ import javafx.animation.Timeline;
 import javafx.animation.TranslateTransition;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.geometry.Pos;
+import javafx.scene.Group;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -28,6 +29,11 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Rectangle;
+import javafx.scene.shape.SVGPath;
+import javafx.scene.shape.StrokeLineCap;
+import javafx.scene.shape.StrokeLineJoin;
 import javafx.util.Duration;
 
 import java.text.NumberFormat;
@@ -47,6 +53,35 @@ public final class UiHelper {
     private static final DateTimeFormatter FORMAT_TANGGAL =
             DateTimeFormatter.ofPattern("dd MMM yyyy", ID_LOCALE);
     private static final Interpolator EASE_OUT = Interpolator.SPLINE(0.22, 1.0, 0.36, 1.0);
+
+    public static final String ICON_DASHBOARD =
+            "M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z";
+    public static final String ICON_KAMAR =
+            "M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9";
+    public static final String ICON_TAMU =
+            "M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75";
+    public static final String ICON_RESERVASI =
+            "M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z";
+    public static final String ICON_PEMBAYARAN =
+            "M3 5h18a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zM1 10h22";
+    public static final String ICON_REFRESH =
+            "M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8M3 3v5h5M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16M16 16h5v5";
+    public static final String ICON_CHECK_CIRCLE =
+            "M22 11.08V12a10 10 0 1 1-5.93-9.14M22 4 12 14.01l-3-3";
+    public static final String ICON_TRENDING_UP =
+            "M22 7 13.5 15.5 8.5 10.5 2 17M16 7h6v6";
+    public static final String ICON_WALLET =
+            "M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4";
+    public static final String ICON_CROWN =
+            "M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294zM5 21h14";
+    public static final String ICON_PLUS =
+            "M12 5v14M5 12h14";
+    public static final String ICON_CHECK =
+            "M20 6 9 17l-5-5";
+    public static final String ICON_PRINTER =
+            "M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2M6 14h12v8H6z";
+    public static final String ICON_DOWNLOAD =
+            "M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3";
 
     private static StackPane modalHost;
     private static VBox toastHost;
@@ -414,9 +449,40 @@ public final class UiHelper {
 
     public static Button buatTombol(String teks, String styleClass, String iconPath, Runnable aksi) {
         Button btn = buatTombol(teks, styleClass, aksi);
-        btn.setGraphic(IconFactory.buat(iconPath, 14));
+        btn.setGraphic(buatIkon(iconPath, 14));
         btn.setGraphicTextGap(8);
         return btn;
+    }
+
+    public static StackPane buatIkon(String svgData, double ukuran) {
+        Rectangle viewBox = new Rectangle(24, 24);
+        viewBox.setFill(Color.TRANSPARENT);
+
+        SVGPath svg = new SVGPath();
+        svg.setContent(svgData);
+        svg.setFill(Color.TRANSPARENT);
+        svg.setStrokeLineCap(StrokeLineCap.ROUND);
+        svg.setStrokeLineJoin(StrokeLineJoin.ROUND);
+        svg.setStrokeWidth(2.0);
+        svg.getStyleClass().add("svg-icon");
+
+        Group group = new Group(viewBox, svg);
+        double skala = ukuran / 24.0;
+        group.setScaleX(skala);
+        group.setScaleY(skala);
+
+        double kotak = ukuran + 4;
+        StackPane wrapper = new StackPane(group);
+        wrapper.setMinSize(kotak, kotak);
+        wrapper.setPrefSize(kotak, kotak);
+        wrapper.setMaxSize(kotak, kotak);
+        return wrapper;
+    }
+
+    public static StackPane buatKotakKpi(String svgData, String styleClass) {
+        StackPane box = new StackPane(buatIkon(svgData, 17));
+        box.getStyleClass().addAll("kpi-icon", styleClass);
+        return box;
     }
 
     public static Button buatFilterPill(String teks, boolean aktif, Runnable aksi) {

@@ -238,8 +238,7 @@ hotel-reservation-system/
         │               ├── TamuPanel.java           # Layar 3: Direktori Avatar Tamu + Upgrade VIP + Modal Registrasi
         │               ├── ReservasiPanel.java      # Layar 4: Transaksi Reservasi + Modal Booking + Check-In/Out
         │               ├── PembayaranPanel.java     # Layar 5: Checkout + Visual Boutique Invoice + Riwayat
-        │               ├── IconFactory.java         # Ikon vektor SVGPath seragam (zero dependency)
-        │               └── UiHelper.java            # Modal & Toast in-app, avatar, filter pill, format & animasi
+        │               └── UiHelper.java            # Modal & Toast in-app, ikon SVGPath, avatar, pill, & animasi
         └── resources/
             └── com/
                 └── hotelreservation/

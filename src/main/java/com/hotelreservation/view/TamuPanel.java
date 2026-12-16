@@ -73,9 +73,9 @@ public final class TamuPanel extends VBox {
         tfCari.setPrefWidth(240);
         tfCari.textProperty().addListener((obs, lama, baru) -> muatTabel());
 
-        Button btnKeanggotaan = UiHelper.buatTombol("Atur Keanggotaan", "btn-gold", IconFactory.CROWN, this::aksiAturKeanggotaan);
+        Button btnKeanggotaan = UiHelper.buatTombol("Atur Keanggotaan", "btn-gold", UiHelper.ICON_CROWN, this::aksiAturKeanggotaan);
         Button btnHapus = UiHelper.buatTombol("Hapus", "btn-danger-soft", this::aksiHapusTamu);
-        Button btnDaftar = UiHelper.buatTombol("Registrasi Tamu", "btn-accent", IconFactory.PLUS, this::bukaModalDaftarTamu);
+        Button btnDaftar = UiHelper.buatTombol("Registrasi Tamu", "btn-accent", UiHelper.ICON_PLUS, this::bukaModalDaftarTamu);
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);

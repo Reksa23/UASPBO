@@ -7,7 +7,6 @@ import com.hotelreservation.repository.HotelRepository;
 import com.hotelreservation.repository.InMemoryHotelRepository;
 import com.hotelreservation.service.HotelService;
 import com.hotelreservation.view.DashboardPanel;
-import com.hotelreservation.view.IconFactory;
 import com.hotelreservation.view.KamarPanel;
 import com.hotelreservation.view.PembayaranPanel;
 import com.hotelreservation.view.ReservasiPanel;
@@ -140,7 +139,7 @@ public class HotelApp extends Application {
     }
 
     private VBox buatSidebar() {
-        StackPane emblem = new StackPane(IconFactory.buat(IconFactory.CROWN, 18));
+        StackPane emblem = new StackPane(UiHelper.buatIkon(UiHelper.ICON_CROWN, 18));
         emblem.getStyleClass().add("brand-emblem");
         Label brandTitle = new Label("Grand Nusantara");
         brandTitle.getStyleClass().add("brand-title");
@@ -154,11 +153,11 @@ public class HotelApp extends Application {
         Label menuLabel = new Label("NAVIGASI");
         menuLabel.getStyleClass().add("sidebar-section");
 
-        Button btnDashboard = buatTombolNav("Ringkasan", IconFactory.DASHBOARD, "dashboard");
-        Button btnKamar = buatTombolNav("Kamar Hotel", IconFactory.KAMAR, "kamar");
-        Button btnTamu = buatTombolNav("Direktori Tamu", IconFactory.TAMU, "tamu");
-        Button btnReservasi = buatTombolNav("Reservasi", IconFactory.RESERVASI, "reservasi");
-        Button btnPembayaran = buatTombolNav("Pembayaran", IconFactory.PEMBAYARAN, "pembayaran");
+        Button btnDashboard = buatTombolNav("Ringkasan", UiHelper.ICON_DASHBOARD, "dashboard");
+        Button btnKamar = buatTombolNav("Kamar Hotel", UiHelper.ICON_KAMAR, "kamar");
+        Button btnTamu = buatTombolNav("Direktori Tamu", UiHelper.ICON_TAMU, "tamu");
+        Button btnReservasi = buatTombolNav("Reservasi", UiHelper.ICON_RESERVASI, "reservasi");
+        Button btnPembayaran = buatTombolNav("Pembayaran", UiHelper.ICON_PEMBAYARAN, "pembayaran");
         this.navButtons = List.of(btnDashboard, btnKamar, btnTamu, btnReservasi, btnPembayaran);
 
         VBox navList = new VBox(5, btnDashboard, btnKamar, btnTamu, btnReservasi, btnPembayaran);
@@ -188,7 +187,7 @@ public class HotelApp extends Application {
 
     private Button buatTombolNav(String teks, String iconPath, String kunciHalaman) {
         Button btn = new Button(teks);
-        btn.setGraphic(IconFactory.buat(iconPath, 16));
+        btn.setGraphic(UiHelper.buatIkon(iconPath, 16));
         btn.setGraphicTextGap(12);
         btn.setUserData(kunciHalaman);
         btn.setMaxWidth(Double.MAX_VALUE);
@@ -209,7 +208,7 @@ public class HotelApp extends Application {
         Label lblTanggal = new Label(LocalDate.now().format(fmt));
         lblTanggal.getStyleClass().add("date-chip");
 
-        Button btnRefresh = UiHelper.buatTombol("Segarkan", "btn-outline", IconFactory.REFRESH,
+        Button btnRefresh = UiHelper.buatTombol("Segarkan", "btn-outline", UiHelper.ICON_REFRESH,
                 () -> tampilkanHalaman(halamanAktif));
 
         Region spacer = new Region();
