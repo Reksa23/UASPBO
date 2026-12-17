@@ -43,6 +43,7 @@ import java.awt.Insets;
 import java.awt.LayoutManager;
 import java.text.NumberFormat;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
 import java.util.Locale;
 import java.util.regex.Pattern;
@@ -66,6 +67,8 @@ public final class TampilanUtama extends JFrame {
     private static final Font FONT_RINGKASAN = new Font("Segoe UI", Font.BOLD, 18);
     private static final Font FONT_LABEL = new Font("Segoe UI", Font.BOLD, 11);
     private static final Font FONT_BIASA = new Font("Segoe UI", Font.PLAIN, 12);
+
+    private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd-MM-yyyy");
 
     private final transient SistemHotel sistem;
     private final NumberFormat rupiah = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
@@ -109,8 +112,8 @@ public final class TampilanUtama extends JFrame {
     private final JComboBox<String> pilihanTamu = new JComboBox<>();
     private final JComboBox<String> pilihanKamar = new JComboBox<>();
     private final JTextField masukanJumlahTamu = buatMasukan("1");
-    private final JTextField masukanTglMasuk = buatMasukan(LocalDate.now().toString());
-    private final JTextField masukanTglKeluar = buatMasukan(LocalDate.now().plusDays(1).toString());
+    private final JTextField masukanTglMasuk = buatMasukan(LocalDate.now().format(FORMAT_TANGGAL));
+    private final JTextField masukanTglKeluar = buatMasukan(LocalDate.now().plusDays(1).format(FORMAT_TANGGAL));
 
     private final JLabel labelKodeTerpilih = new JLabel("- (Pilih baris reservasi)");
     private final JComboBox<String> pilihanMetode = new JComboBox<>(
@@ -188,7 +191,7 @@ public final class TampilanUtama extends JFrame {
         for (Reservasi r : sistem.ambilSemuaReservasi()) {
             modelReservasi.addRow(new Object[]{
                 r.getKodeReservasi(), r.getTamu().getNama(), r.getKamar().getNomorKamar(),
-                r.getTanggalMasuk().toString(), r.getTanggalKeluar().toString(),
+                r.getTanggalMasuk().format(FORMAT_TANGGAL), r.getTanggalKeluar().format(FORMAT_TANGGAL),
                 r.hitungJumlahMalam() + " mlm", rupiah.format(r.hitungTotalBiaya()), r.getStatus()
             });
         }
@@ -339,7 +342,7 @@ public final class TampilanUtama extends JFrame {
         tambahJudulKartu(kartuPesan, gb, "Buat Reservasi Baru");
         tambahBarisFormulir(kartuPesan, gb, "Pilih Tamu", pilihanTamu);
         tambahPasanganFormulir(kartuPesan, gb, "Pilih Kamar", pilihanKamar, "Jml Tamu", masukanJumlahTamu);
-        tambahPasanganFormulir(kartuPesan, gb, "Tgl Masuk (YYYY-MM-DD)", masukanTglMasuk, "Tgl Keluar", masukanTglKeluar);
+        tambahPasanganFormulir(kartuPesan, gb, "Tgl Masuk (DD-MM-YYYY)", masukanTglMasuk, "Tgl Keluar", masukanTglKeluar);
         JButton tombolPesan = buatTombol("Buat Reservasi", true);
         tambahTombolFormulir(kartuPesan, gb, tombolPesan);
         kiri.add(kartuPesan, gk);
@@ -554,8 +557,8 @@ public final class TampilanUtama extends JFrame {
         try {
             String idTamu = ambilIdAwal(pilihanTamu.getSelectedItem());
             String nomorKamar = ambilIdAwal(pilihanKamar.getSelectedItem());
-            LocalDate masuk = LocalDate.parse(masukanTglMasuk.getText().trim());
-            LocalDate keluar = LocalDate.parse(masukanTglKeluar.getText().trim());
+            LocalDate masuk = LocalDate.parse(masukanTglMasuk.getText().trim(), FORMAT_TANGGAL);
+            LocalDate keluar = LocalDate.parse(masukanTglKeluar.getText().trim(), FORMAT_TANGGAL);
             int jumlah = Integer.parseInt(masukanJumlahTamu.getText().trim());
             Reservasi r = sistem.buatReservasi(idTamu, nomorKamar, masuk, keluar, jumlah);
             segarkanSemuaData();
@@ -563,7 +566,7 @@ public final class TampilanUtama extends JFrame {
         } catch (NumberFormatException ex) {
             tampilkanKesalahan("Jumlah tamu harus berupa angka.");
         } catch (DateTimeParseException ex) {
-            tampilkanKesalahan("Format tanggal harus YYYY-MM-DD.");
+            tampilkanKesalahan("Format tanggal harus DD-MM-YYYY.");
         } catch (HotelException ex) {
             tampilkanKesalahan(ex.getMessage());
         }
