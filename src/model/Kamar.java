@@ -48,6 +48,22 @@ public abstract class Kamar {
         this.status = STATUS_TERSEDIA;
     }
 
+    public void pulihkanStatus(String status) throws HotelException {
+        if (status == null || status.isBlank()) {
+            throw new HotelException("Status kamar wajib diisi.");
+        }
+        String bersih = status.trim();
+        if (STATUS_TERSEDIA.equalsIgnoreCase(bersih)) {
+            this.status = STATUS_TERSEDIA;
+        } else if (STATUS_DIPESAN.equalsIgnoreCase(bersih)) {
+            this.status = STATUS_DIPESAN;
+        } else if (STATUS_TERISI.equalsIgnoreCase(bersih)) {
+            this.status = STATUS_TERISI;
+        } else {
+            throw new HotelException("Status kamar tidak valid: " + status);
+        }
+    }
+
     public String getNomorKamar() {
         return nomorKamar;
     }

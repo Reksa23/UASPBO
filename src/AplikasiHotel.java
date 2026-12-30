@@ -1,7 +1,9 @@
+import exception.HotelException;
 import layanan.SistemHotel;
 import model.Hotel;
 import tampilan.TampilanUtama;
 
+import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import java.awt.Color;
@@ -27,7 +29,15 @@ public class AplikasiHotel {
         SwingUtilities.invokeLater(() -> {
             Hotel hotel = new Hotel("Hotel Nusantara", "Jl. Jenderal Sudirman No. 88, Jakarta");
             SistemHotel sistem = new SistemHotel(hotel);
-            sistem.muatDataAwal();
+            try {
+                sistem.muatAtauInisialisasiData();
+            } catch (HotelException e) {
+                JOptionPane.showMessageDialog(
+                        null,
+                        "Gagal memuat data CSV: " + e.getMessage(),
+                        "Kesalahan Data",
+                        JOptionPane.ERROR_MESSAGE);
+            }
 
             TampilanUtama tampilan = new TampilanUtama(sistem);
             tampilan.setVisible(true);

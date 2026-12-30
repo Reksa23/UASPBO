@@ -30,6 +30,18 @@ public class Pembayaran {
             String metode,
             double totalTagihan,
             double nominalBayar) throws HotelException {
+        this(idPembayaran, kodeReservasi, metode, totalTagihan, hitungBiayaAdmin(metode),
+                nominalBayar, LocalDateTime.now());
+    }
+
+    private Pembayaran(
+            String idPembayaran,
+            String kodeReservasi,
+            String metode,
+            double totalTagihan,
+            double biayaAdmin,
+            double nominalBayar,
+            LocalDateTime tanggalBayar) throws HotelException {
         if (idPembayaran == null || idPembayaran.isBlank() || kodeReservasi == null || kodeReservasi.isBlank()) {
             throw new HotelException("ID pembayaran dan kode reservasi wajib diisi.");
         }
@@ -38,18 +50,38 @@ public class Pembayaran {
                 && !METODE_KARTU.equals(metode))) {
             throw new HotelException("Metode pembayaran tidak valid.");
         }
-        double admin = hitungBiayaAdmin(metode);
-        double totalHarusDibayar = totalTagihan + admin;
+        if (totalTagihan < 0) {
+            throw new HotelException("Total tagihan tidak boleh negatif.");
+        }
+        if (biayaAdmin < 0) {
+            throw new HotelException("Biaya admin tidak boleh negatif.");
+        }
+        double totalHarusDibayar = totalTagihan + biayaAdmin;
         if (nominalBayar < totalHarusDibayar) {
             throw new HotelException("Nominal bayar kurang. Minimal: Rp" + Math.round(totalHarusDibayar));
         }
-        this.idPembayaran = idPembayaran;
-        this.kodeReservasi = kodeReservasi;
+        if (tanggalBayar == null) {
+            throw new HotelException("Tanggal bayar wajib diisi.");
+        }
+        this.idPembayaran = idPembayaran.trim();
+        this.kodeReservasi = kodeReservasi.trim();
         this.metode = metode;
         this.totalTagihan = totalTagihan;
-        this.biayaAdmin = admin;
+        this.biayaAdmin = biayaAdmin;
         this.nominalBayar = nominalBayar;
-        this.tanggalBayar = LocalDateTime.now();
+        this.tanggalBayar = tanggalBayar;
+    }
+
+    public static Pembayaran pulihkan(
+            String idPembayaran,
+            String kodeReservasi,
+            String metode,
+            double totalTagihan,
+            double biayaAdmin,
+            double nominalBayar,
+            LocalDateTime tanggalBayar) throws HotelException {
+        return new Pembayaran(idPembayaran, kodeReservasi, metode, totalTagihan, biayaAdmin,
+                nominalBayar, tanggalBayar);
     }
 
     public static double hitungBiayaAdmin(String metode) {

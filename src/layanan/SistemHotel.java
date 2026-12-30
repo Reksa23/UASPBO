@@ -22,6 +22,7 @@ import java.util.Map;
 public class SistemHotel {
 
     private final Hotel hotel;
+    private final PenyimpananCsv penyimpanan;
     private final Map<String, Kamar> dataKamar = new LinkedHashMap<>();
     private final Map<String, Tamu> dataTamu = new LinkedHashMap<>();
     private final Map<String, Reservasi> dataReservasi = new LinkedHashMap<>();
@@ -29,12 +30,52 @@ public class SistemHotel {
     private int urutanTamu = 1;
     private int urutanReservasi = 1;
     private int urutanPembayaran = 1;
+    private boolean sedangMemuat = false;
 
     public SistemHotel(Hotel hotel) {
+        this(hotel, new PenyimpananCsv());
+    }
+
+    public SistemHotel(Hotel hotel, PenyimpananCsv penyimpanan) {
         this.hotel = hotel;
+        this.penyimpanan = penyimpanan;
+    }
+
+    public void muatAtauInisialisasiData() throws HotelException {
+        if (penyimpanan != null && penyimpanan.sudahAdaData()) {
+            boolean sebelum = sedangMemuat;
+            sedangMemuat = true;
+            try {
+                bersihkanDataInternal();
+                for (Kamar k : penyimpanan.muatKamar()) {
+                    hotel.tambahKamar(k);
+                    dataKamar.put(k.getNomorKamar(), k);
+                }
+                for (Tamu t : penyimpanan.muatTamu()) {
+                    dataTamu.put(t.getIdTamu(), t);
+                }
+                for (Reservasi r : penyimpanan.muatReservasi(dataTamu, dataKamar)) {
+                    dataReservasi.put(r.getKodeReservasi(), r);
+                }
+                sinkronkanCounterId();
+            } finally {
+                sedangMemuat = sebelum;
+            }
+        } else {
+            boolean sebelum = sedangMemuat;
+            sedangMemuat = true;
+            try {
+                muatDataAwal();
+            } finally {
+                sedangMemuat = sebelum;
+            }
+            simpanJikaAktif();
+        }
     }
 
     public void muatDataAwal() {
+        boolean sebelum = sedangMemuat;
+        sedangMemuat = true;
         try {
             tambahKamarStandar("101", 1, 450_000, 2, false);
             tambahKamarStandar("102", 1, 450_000, 2, true);
@@ -61,6 +102,15 @@ public class SistemHotel {
                     hitungTotalDenganAdmin(r3.getKodeReservasi(), Pembayaran.METODE_TRANSFER));
         } catch (HotelException e) {
             throw new IllegalStateException("Gagal memuat data awal: " + e.getMessage(), e);
+        } finally {
+            sedangMemuat = sebelum;
+        }
+        if (!sebelum) {
+            try {
+                simpanJikaAktif();
+            } catch (HotelException e) {
+                throw new IllegalStateException("Gagal menyimpan data awal: " + e.getMessage(), e);
+            }
         }
     }
 
@@ -86,6 +136,7 @@ public class SistemHotel {
         }
         hotel.tambahKamar(kamar);
         dataKamar.put(kamar.getNomorKamar(), kamar);
+        simpanJikaAktif();
     }
 
     public void hapusKamar(String nomorKamar) throws HotelException {
@@ -102,6 +153,7 @@ public class SistemHotel {
         }
         hotel.hapusKamar(kamar.getNomorKamar());
         dataKamar.remove(kamar.getNomorKamar());
+        simpanJikaAktif();
     }
 
     public List<Kamar> ambilSemuaKamar() {
@@ -134,9 +186,11 @@ public class SistemHotel {
         if (duplikatKtp) {
             throw new HotelException("Nomor KTP '" + nomorKtp.trim() + "' sudah terdaftar.");
         }
-        String idBaru = String.format("TM-%03d", urutanTamu++);
+        String idBaru = String.format("TM-%03d", urutanTamu);
         Tamu tamu = new Tamu(idBaru, nama, nomorKtp, email, jenisAnggota);
+        urutanTamu++;
         dataTamu.put(idBaru, tamu);
+        simpanJikaAktif();
         return tamu;
     }
 
@@ -146,6 +200,7 @@ public class SistemHotel {
             throw new HotelException("Tamu " + idTamu + " tidak ditemukan.");
         }
         tamu.setJenisAnggota(jenisBaru);
+        simpanJikaAktif();
         return tamu;
     }
 
@@ -162,6 +217,7 @@ public class SistemHotel {
             throw new HotelException("Tamu " + tamu.getNama() + " tidak dapat dihapus karena masih punya reservasi aktif.");
         }
         dataTamu.remove(tamu.getIdTamu());
+        simpanJikaAktif();
     }
 
     public List<Tamu> ambilSemuaTamu() {
@@ -193,29 +249,34 @@ public class SistemHotel {
             throw new HotelException("Kamar " + kamar.getNomorKamar() + " sudah dipesan pada tanggal tersebut.");
         }
 
-        String kodeBaru = String.format("RSV-%03d", urutanReservasi++);
+        String kodeBaru = String.format("RSV-%03d", urutanReservasi);
         Reservasi reservasi = new Reservasi(kodeBaru, tamu, kamar, tanggalMasuk, tanggalKeluar, jumlahTamu);
+        urutanReservasi++;
         if (kamar.isTersedia()) {
             kamar.tandaiDipesan();
         }
         dataReservasi.put(kodeBaru, reservasi);
+        simpanJikaAktif();
         return reservasi;
     }
 
     public void lakukanCheckIn(String kodeReservasi) throws HotelException {
         cariReservasi(kodeReservasi).checkIn();
+        simpanJikaAktif();
     }
 
     public void lakukanCheckOut(String kodeReservasi) throws HotelException {
         Reservasi r = cariReservasi(kodeReservasi);
         r.checkOut();
         sinkronkanStatusKamar(r.getKamar());
+        simpanJikaAktif();
     }
 
     public void batalkanReservasi(String kodeReservasi) throws HotelException {
         Reservasi r = cariReservasi(kodeReservasi);
         r.batalkan();
         sinkronkanStatusKamar(r.getKamar());
+        simpanJikaAktif();
     }
 
     public List<Reservasi> ambilSemuaReservasi() {
@@ -230,8 +291,11 @@ public class SistemHotel {
     public Pembayaran prosesPembayaran(String kodeReservasi, String metode, double nominalBayar)
             throws HotelException {
         Reservasi r = cariReservasi(kodeReservasi);
-        String idBayar = String.format("BYR-%03d", urutanPembayaran++);
-        return r.prosesPembayaran(idBayar, metode, nominalBayar);
+        String idBayar = String.format("BYR-%03d", urutanPembayaran);
+        Pembayaran bukti = r.prosesPembayaran(idBayar, metode, nominalBayar);
+        urutanPembayaran++;
+        simpanJikaAktif();
+        return bukti;
     }
 
     public double hitungTotalPendapatan() {
@@ -281,6 +345,51 @@ public class SistemHotel {
         }
         if (!tanggalKeluar.isAfter(tanggalMasuk)) {
             throw new HotelException("Tanggal keluar harus setelah tanggal masuk.");
+        }
+    }
+
+    private void simpanJikaAktif() throws HotelException {
+        if (!sedangMemuat && penyimpanan != null) {
+            penyimpanan.simpanSemua(dataKamar.values(), dataTamu.values(), dataReservasi.values());
+        }
+    }
+
+    private void bersihkanDataInternal() {
+        List<Kamar> daftarLama = new ArrayList<>(hotel.getDaftarKamar());
+        for (Kamar k : daftarLama) {
+            hotel.hapusKamar(k.getNomorKamar());
+        }
+        dataKamar.clear();
+        dataTamu.clear();
+        dataReservasi.clear();
+    }
+
+    private void sinkronkanCounterId() {
+        int maxTamu = 0;
+        for (String idTamu : dataTamu.keySet()) {
+            maxTamu = Math.max(maxTamu, ekstrakAngkaId(idTamu, "TM-"));
+        }
+        int maxReservasi = 0;
+        int maxPembayaran = 0;
+        for (Reservasi r : dataReservasi.values()) {
+            maxReservasi = Math.max(maxReservasi, ekstrakAngkaId(r.getKodeReservasi(), "RSV-"));
+            if (r.getPembayaran() != null) {
+                maxPembayaran = Math.max(maxPembayaran, ekstrakAngkaId(r.getPembayaran().getIdPembayaran(), "BYR-"));
+            }
+        }
+        urutanTamu = maxTamu + 1;
+        urutanReservasi = maxReservasi + 1;
+        urutanPembayaran = maxPembayaran + 1;
+    }
+
+    private static int ekstrakAngkaId(String id, String prefix) {
+        if (id == null || !id.startsWith(prefix)) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(id.substring(prefix.length()).trim());
+        } catch (NumberFormatException e) {
+            return 0;
         }
     }
 }

@@ -53,6 +53,49 @@ public class Reservasi implements HitungBiaya {
         this.status = STATUS_MENUNGGU;
     }
 
+    public static Reservasi pulihkan(
+            String kodeReservasi,
+            Tamu tamu,
+            Kamar kamar,
+            LocalDate tanggalMasuk,
+            LocalDate tanggalKeluar,
+            int jumlahTamu,
+            String status,
+            Pembayaran pembayaran) throws HotelException {
+        Reservasi r = new Reservasi(kodeReservasi, tamu, kamar, tanggalMasuk, tanggalKeluar, jumlahTamu);
+        String statusValid = validasiDanNormalisasiStatus(status);
+        if (pembayaran != null && !pembayaran.getKodeReservasi().equals(r.getKodeReservasi())) {
+            throw new HotelException("Kode reservasi pada pembayaran (" + pembayaran.getKodeReservasi()
+                    + ") tidak cocok dengan reservasi " + r.getKodeReservasi() + ".");
+        }
+        r.status = statusValid;
+        r.pembayaran = pembayaran;
+        return r;
+    }
+
+    private static String validasiDanNormalisasiStatus(String status) throws HotelException {
+        if (status == null || status.isBlank()) {
+            throw new HotelException("Status reservasi wajib diisi.");
+        }
+        String bersih = status.trim();
+        if (STATUS_MENUNGGU.equalsIgnoreCase(bersih)) {
+            return STATUS_MENUNGGU;
+        }
+        if (STATUS_TERKONFIRMASI.equalsIgnoreCase(bersih)) {
+            return STATUS_TERKONFIRMASI;
+        }
+        if (STATUS_CHECK_IN.equalsIgnoreCase(bersih)) {
+            return STATUS_CHECK_IN;
+        }
+        if (STATUS_CHECK_OUT.equalsIgnoreCase(bersih)) {
+            return STATUS_CHECK_OUT;
+        }
+        if (STATUS_DIBATALKAN.equalsIgnoreCase(bersih)) {
+            return STATUS_DIBATALKAN;
+        }
+        throw new HotelException("Status reservasi tidak valid: " + status);
+    }
+
     public long hitungJumlahMalam() {
         return ChronoUnit.DAYS.between(tanggalMasuk, tanggalKeluar);
     }

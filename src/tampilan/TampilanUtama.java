@@ -24,6 +24,8 @@ import javax.swing.ListSelectionModel;
 import javax.swing.RowFilter;
 import javax.swing.Timer;
 import javax.swing.border.Border;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import javax.swing.plaf.basic.BasicButtonUI;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.JTableHeader;
@@ -45,6 +47,8 @@ import java.text.NumberFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
@@ -68,7 +72,8 @@ public final class TampilanUtama extends JFrame {
     private static final Font FONT_LABEL = new Font("Segoe UI", Font.BOLD, 11);
     private static final Font FONT_BIASA = new Font("Segoe UI", Font.PLAIN, 12);
 
-    private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    private static final DateTimeFormatter FORMAT_TANGGAL = DateTimeFormatter.ofPattern("dd-MM-uuuu")
+            .withResolverStyle(ResolverStyle.STRICT);
 
     private final transient SistemHotel sistem;
     private final NumberFormat rupiah = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("id-ID"));
@@ -98,7 +103,7 @@ public final class TampilanUtama extends JFrame {
 
     private final JTextField masukanNomorKamar = buatMasukan("");
     private final JComboBox<String> pilihanTipeKamar = new JComboBox<>(new String[]{"Standar", "VIP"});
-    private final JTextField masukanLantai = buatMasukan("1");
+    private final JComboBox<Integer> masukanLantai = new JComboBox<>(new Integer[]{1, 2, 3, 4, 5});
     private final JTextField masukanHargaKamar = buatMasukan("450000");
     private final JTextField masukanKapasitas = buatMasukan("2");
     private final JCheckBox kotakSarapan = new JCheckBox("Termasuk Sarapan Pagi (+Rp75.000)", true);
@@ -114,6 +119,7 @@ public final class TampilanUtama extends JFrame {
     private final JTextField masukanJumlahTamu = buatMasukan("1");
     private final JTextField masukanTglMasuk = buatMasukan(LocalDate.now().format(FORMAT_TANGGAL));
     private final JTextField masukanTglKeluar = buatMasukan(LocalDate.now().plusDays(1).format(FORMAT_TANGGAL));
+    private final JLabel labelInfoKamarTersedia = new JLabel(" ");
 
     private final JLabel labelKodeTerpilih = new JLabel("- (Pilih baris reservasi)");
     private final JComboBox<String> pilihanMetode = new JComboBox<>(
@@ -167,14 +173,12 @@ public final class TampilanUtama extends JFrame {
 
     public void segarkanSemuaData() {
         modelKamar.setRowCount(0);
-        pilihanKamar.removeAllItems();
         for (Kamar k : sistem.ambilSemuaKamar()) {
             modelKamar.addRow(new Object[]{
                 k.getNomorKamar(), k.getTipeKamar(), "Lt. " + k.getLantai(),
                 k.getKapasitas() + " org", rupiah.format(k.hitungHargaPerMalam()),
                 k.getFasilitas(), k.getStatus()
             });
-            pilihanKamar.addItem(k.getNomorKamar() + " - " + k.getTipeKamar() + " (" + k.getStatus() + ")");
         }
 
         modelTamu.setRowCount(0);
@@ -195,6 +199,8 @@ public final class TampilanUtama extends JFrame {
                 r.hitungJumlahMalam() + " mlm", rupiah.format(r.hitungTotalBiaya()), r.getStatus()
             });
         }
+
+        perbaruiPilihanKamarTersedia();
 
         int total = sistem.ambilSemuaKamar().size();
         int tersedia = sistem.getHotel().cariKamarTersedia().size();
@@ -341,8 +347,35 @@ public final class TampilanUtama extends JFrame {
         GridBagConstraints gb = buatGbc();
         tambahJudulKartu(kartuPesan, gb, "Buat Reservasi Baru");
         tambahBarisFormulir(kartuPesan, gb, "Pilih Tamu", pilihanTamu);
-        tambahPasanganFormulir(kartuPesan, gb, "Pilih Kamar", pilihanKamar, "Jml Tamu", masukanJumlahTamu);
         tambahPasanganFormulir(kartuPesan, gb, "Tgl Masuk (DD-MM-YYYY)", masukanTglMasuk, "Tgl Keluar", masukanTglKeluar);
+        tambahPasanganFormulir(kartuPesan, gb, "Pilih Kamar", pilihanKamar, "Jml Tamu", masukanJumlahTamu);
+
+        labelInfoKamarTersedia.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        labelInfoKamarTersedia.setForeground(REDUP);
+        labelInfoKamarTersedia.setBorder(BorderFactory.createEmptyBorder(0, 0, 4, 8));
+        gb.gridy++;
+        gb.insets = new Insets(0, 0, 4, 0);
+        kartuPesan.add(labelInfoKamarTersedia, gb);
+
+        DocumentListener pendengarTanggal = new DocumentListener() {
+            @Override
+            public void insertUpdate(DocumentEvent e) {
+                perbaruiPilihanKamarTersedia();
+            }
+
+            @Override
+            public void removeUpdate(DocumentEvent e) {
+                perbaruiPilihanKamarTersedia();
+            }
+
+            @Override
+            public void changedUpdate(DocumentEvent e) {
+                perbaruiPilihanKamarTersedia();
+            }
+        };
+        masukanTglMasuk.getDocument().addDocumentListener(pendengarTanggal);
+        masukanTglKeluar.getDocument().addDocumentListener(pendengarTanggal);
+
         JButton tombolPesan = buatTombol("Buat Reservasi", true);
         tambahTombolFormulir(kartuPesan, gb, tombolPesan);
         kiri.add(kartuPesan, gk);
@@ -458,7 +491,7 @@ public final class TampilanUtama extends JFrame {
         labelStatus.setForeground(TEKS);
         labelStatus.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 12));
 
-        JLabel info = new JLabel("Aplikasi Reservasi Hotel \u2022 12 Berkas Java");
+        JLabel info = new JLabel("Aplikasi Reservasi Hotel \u2022 13 Berkas Java");
         info.setFont(new Font("Segoe UI", Font.PLAIN, 11));
         info.setForeground(REDUP);
         info.setBorder(BorderFactory.createEmptyBorder(0, 0, 0, 8));
@@ -472,7 +505,8 @@ public final class TampilanUtama extends JFrame {
         try {
             String nomor = masukanNomorKamar.getText().trim();
             String tipe = String.valueOf(pilihanTipeKamar.getSelectedItem());
-            int lantai = Integer.parseInt(masukanLantai.getText().trim());
+            Integer lantaiTerpilih = (Integer) masukanLantai.getSelectedItem();
+            int lantai = lantaiTerpilih != null ? lantaiTerpilih : 1;
             double harga = Double.parseDouble(masukanHargaKamar.getText().trim());
             int kapasitas = Integer.parseInt(masukanKapasitas.getText().trim());
             if ("Standar".equals(tipe)) {
@@ -484,7 +518,7 @@ public final class TampilanUtama extends JFrame {
             segarkanSemuaData();
             tampilkanStatus("Kamar " + nomor + " (" + tipe + ") berhasil ditambahkan.");
         } catch (NumberFormatException ex) {
-            tampilkanKesalahan("Lantai, harga, dan kapasitas harus berupa angka valid.");
+            tampilkanKesalahan("Harga dan kapasitas harus berupa angka valid.");
         } catch (HotelException ex) {
             tampilkanKesalahan(ex.getMessage());
         }
@@ -494,6 +528,15 @@ public final class TampilanUtama extends JFrame {
         String nomor = ambilNilaiTerpilih(tabelKamar, 0);
         if (nomor == null) {
             tampilkanKesalahan("Pilih baris kamar di tabel terlebih dahulu.");
+            return;
+        }
+        int konfirmasi = JOptionPane.showConfirmDialog(
+                this,
+                "Apakah Anda yakin ingin menghapus Kamar " + nomor + "?",
+                "Konfirmasi Hapus Kamar",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (konfirmasi != JOptionPane.YES_OPTION) {
             return;
         }
         try {
@@ -544,6 +587,16 @@ public final class TampilanUtama extends JFrame {
             tampilkanKesalahan("Pilih baris tamu di tabel terlebih dahulu.");
             return;
         }
+        String namaTamu = ambilNilaiTerpilih(tabelTamu, 1);
+        int konfirmasi = JOptionPane.showConfirmDialog(
+                this,
+                "Apakah Anda yakin ingin menghapus tamu " + idTamu + " (" + namaTamu + ")?",
+                "Konfirmasi Hapus Tamu",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE);
+        if (konfirmasi != JOptionPane.YES_OPTION) {
+            return;
+        }
         try {
             sistem.hapusTamu(idTamu);
             segarkanSemuaData();
@@ -553,12 +606,88 @@ public final class TampilanUtama extends JFrame {
         }
     }
 
+    private void perbaruiPilihanKamarTersedia() {
+        String kamarSebelumnya = pilihanKamar.isEnabled() && pilihanKamar.getSelectedItem() != null
+                ? ambilIdAwal(pilihanKamar.getSelectedItem())
+                : null;
+        pilihanKamar.removeAllItems();
+
+        String teksMasuk = masukanTglMasuk.getText().trim();
+        String teksKeluar = masukanTglKeluar.getText().trim();
+        if (teksMasuk.isEmpty() || teksKeluar.isEmpty()) {
+            pilihanKamar.addItem("-- Isi tanggal valid --");
+            pilihanKamar.setEnabled(false);
+            labelInfoKamarTersedia.setForeground(REDUP);
+            labelInfoKamarTersedia.setText("Masukkan Tgl Masuk & Tgl Keluar (DD-MM-YYYY).");
+            return;
+        }
+
+        LocalDate masuk;
+        LocalDate keluar;
+        try {
+            masuk = LocalDate.parse(teksMasuk, FORMAT_TANGGAL);
+            keluar = LocalDate.parse(teksKeluar, FORMAT_TANGGAL);
+        } catch (DateTimeParseException ex) {
+            pilihanKamar.addItem("-- Isi tanggal valid --");
+            pilihanKamar.setEnabled(false);
+            labelInfoKamarTersedia.setForeground(REDUP);
+            labelInfoKamarTersedia.setText("Masukkan Tgl Masuk & Tgl Keluar (DD-MM-YYYY).");
+            return;
+        }
+
+        List<Kamar> tersedia;
+        try {
+            tersedia = sistem.cariKamarTersedia(masuk, keluar);
+        } catch (HotelException ex) {
+            pilihanKamar.addItem("-- Tanggal tidak valid --");
+            pilihanKamar.setEnabled(false);
+            labelInfoKamarTersedia.setForeground(new Color(185, 28, 28));
+            labelInfoKamarTersedia.setText(ex.getMessage());
+            return;
+        }
+
+        if (tersedia.isEmpty()) {
+            pilihanKamar.addItem("-- Tidak ada kamar tersedia --");
+            pilihanKamar.setEnabled(false);
+            labelInfoKamarTersedia.setForeground(new Color(185, 28, 28));
+            labelInfoKamarTersedia.setText("Tidak ada kamar tersedia pada " + teksMasuk + " s.d. " + teksKeluar + ".");
+            return;
+        }
+
+        pilihanKamar.setEnabled(true);
+        int indeksPilih = 0;
+        for (int i = 0; i < tersedia.size(); i++) {
+            Kamar k = tersedia.get(i);
+            pilihanKamar.addItem(k.getNomorKamar() + " - " + k.getTipeKamar() + " (Maks " + k.getKapasitas() + " org)");
+            if (kamarSebelumnya != null && k.getNomorKamar().equals(kamarSebelumnya)) {
+                indeksPilih = i;
+            }
+        }
+        pilihanKamar.setSelectedIndex(indeksPilih);
+        labelInfoKamarTersedia.setForeground(REDUP);
+        labelInfoKamarTersedia.setText(tersedia.size() + " kamar tersedia untuk tanggal tersebut.");
+    }
+
     private void aksiBuatReservasi() {
         try {
-            String idTamu = ambilIdAwal(pilihanTamu.getSelectedItem());
-            String nomorKamar = ambilIdAwal(pilihanKamar.getSelectedItem());
             LocalDate masuk = LocalDate.parse(masukanTglMasuk.getText().trim(), FORMAT_TANGGAL);
             LocalDate keluar = LocalDate.parse(masukanTglKeluar.getText().trim(), FORMAT_TANGGAL);
+            if (pilihanTamu.getSelectedItem() == null) {
+                tampilkanKesalahan("Belum ada tamu terdaftar. Daftarkan tamu terlebih dahulu.");
+                return;
+            }
+            if (!pilihanKamar.isEnabled() || pilihanKamar.getSelectedItem() == null) {
+                List<Kamar> tersedia = sistem.cariKamarTersedia(masuk, keluar);
+                if (tersedia.isEmpty()) {
+                    tampilkanKesalahan("Tidak ada kamar tersedia pada rentang tanggal tersebut.");
+                    return;
+                }
+                perbaruiPilihanKamarTersedia();
+                tampilkanKesalahan("Silakan pilih kamar yang tersedia terlebih dahulu.");
+                return;
+            }
+            String idTamu = ambilIdAwal(pilihanTamu.getSelectedItem());
+            String nomorKamar = ambilIdAwal(pilihanKamar.getSelectedItem());
             int jumlah = Integer.parseInt(masukanJumlahTamu.getText().trim());
             Reservasi r = sistem.buatReservasi(idTamu, nomorKamar, masuk, keluar, jumlah);
             segarkanSemuaData();
@@ -610,6 +739,15 @@ public final class TampilanUtama extends JFrame {
                 sistem.lakukanCheckOut(kode);
                 tampilkanStatus("Check-out berhasil untuk " + kode + ".");
             } else {
+                int konfirmasi = JOptionPane.showConfirmDialog(
+                        this,
+                        "Apakah Anda yakin ingin membatalkan reservasi " + kode + "?",
+                        "Konfirmasi Pembatalan Reservasi",
+                        JOptionPane.YES_NO_OPTION,
+                        JOptionPane.WARNING_MESSAGE);
+                if (konfirmasi != JOptionPane.YES_OPTION) {
+                    return;
+                }
                 sistem.batalkanReservasi(kode);
                 tampilkanStatus("Reservasi " + kode + " dibatalkan.");
             }
